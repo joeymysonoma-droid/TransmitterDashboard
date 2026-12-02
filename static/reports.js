@@ -105,7 +105,7 @@ function renderKpis(data) {
   el.innerHTML = [
     kpiCard(data.scope?.active ? "On air" : "Fleet on air", fmtPct(f.on_air_pct), deltaHtml(f.on_air_pct, p.on_air_pct, { unit: " pts", digits: 2 })),
     kpiCard("TX reachable", fmtPct(f.uptime_pct), deltaHtml(f.uptime_pct, p.uptime_pct, { unit: " pts", digits: 2 })),
-    kpiCard("Off-air time", fmtDuration(f.off_air_minutes), deltaHtml(f.off_air_minutes / 60, (p.off_air_minutes ?? null) == null ? null : p.off_air_minutes / 60, { betterUp: false, unit: " h" }), "all TX"),
+    kpiCard("Off-air time", fmtDuration(f.off_air_minutes), deltaHtml(f.off_air_minutes / 60, (p.off_air_minutes ?? null) == null ? null : p.off_air_minutes / 60, { betterUp: false, unit: " h" }), f.backup_transmitters ? `main TX · ${f.backup_transmitters} backup excluded` : "all TX"),
     kpiCard("Alarms", fmtNum(f.alarms, 0), deltaHtml(f.alarms, pa.alarms, { betterUp: false, digits: 0 }), `${fmtDuration(f.alarm_minutes)} in alarm`),
     kpiCard("STL link up", fmtPct(f.stl_link_up_pct), deltaHtml(f.stl_link_up_pct, ps.stl_link_up_pct, { unit: " pts", digits: 2 })),
     kpiCard("TX under 99% on air", fmtNum(f.units_below_99, 0), deltaHtml(f.units_below_99, p.units_below_99, { betterUp: false, digits: 0 }), `of ${f.transmitters}`),
@@ -161,16 +161,17 @@ function renderTxTable(data) {
       const prev = comparable(u.samples, u.previous?.samples) ? u.previous : {};
       const daily = (series[`tx:${u.id}`] || []).map((d) => d.fwd_avg_w ?? null);
       const noData = !u.samples;
+      const backup = u.role === "backup";
       const coverage = u.coverage_pct != null ? `Coverage ${fmtNum(u.coverage_pct, 1)}% of period` : "";
       return `
       <tr class="${noData ? "row-nodata" : ""}">
         <td><a href="/tx/${encodeURIComponent(u.id)}">${escapeHtml(u.name)}</a>${
           u.configured ? "" : ' <span class="sub">(removed)</span>'
-        }<div class="sub">${escapeHtml(u.model || "")}${noData ? " · no data" : ""}</div></td>
+        }${backup ? ' <span class="role-tag" title="Backup TX: normally off, not counted in off-air totals">Backup</span>' : ""}<div class="sub">${escapeHtml(u.model || "")}${noData ? " · no data" : ""}</div></td>
         ${placeCell(u)}
         ${pctCell(u.uptime_pct, undefined, coverage, true)}
-        ${pctCell(u.on_air_pct, prev.on_air_pct)}
-        <td class="num">${fmtDuration(u.off_air_minutes)}</td>
+        ${backup ? pctCell(u.on_air_pct, undefined, "Backup TX: time on air (normally off)", true) : pctCell(u.on_air_pct, prev.on_air_pct)}
+        <td class="num">${backup ? `<span class="sub" title="Backup TX: not counted in off-air totals">${fmtDuration(u.off_air_minutes)} · not counted</span>` : fmtDuration(u.off_air_minutes)}</td>
         <td class="num">${fmtPower(u.fwd_avg_w)} ${deltaHtml(u.fwd_avg_w, prev.fwd_avg_w, { pct: true })}</td>
         <td class="num">${u.fwd_min_w == null ? "—" : `${fmtPower(u.fwd_min_w)} – ${fmtPower(u.fwd_max_w)}`}</td>
         <td>${sparkline(daily)}</td>

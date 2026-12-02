@@ -129,7 +129,7 @@ class FleetPoller:
             self.history.maybe_save(reading)
             if self.alerts:
                 self.alerts.on_reading(
-                    reading, configured=False, overrides=tx.alert_overrides
+                    reading, configured=False, overrides=tx.effective_alert_overrides
                 )
             return reading
 
@@ -140,7 +140,7 @@ class FleetPoller:
             self.history.maybe_save(reading)
             if self.alerts:
                 self.alerts.on_reading(
-                    reading, configured=True, overrides=tx.alert_overrides
+                    reading, configured=True, overrides=tx.effective_alert_overrides
                 )
             return reading
 
@@ -149,7 +149,7 @@ class FleetPoller:
             self.history.maybe_save(reading)
             if self.alerts:
                 self.alerts.on_reading(
-                    reading, configured=True, overrides=tx.alert_overrides
+                    reading, configured=True, overrides=tx.effective_alert_overrides
                 )
             return reading
 
@@ -158,7 +158,7 @@ class FleetPoller:
             self.history.maybe_save(reading)
             if self.alerts:
                 self.alerts.on_reading(
-                    reading, configured=True, overrides=tx.alert_overrides
+                    reading, configured=True, overrides=tx.effective_alert_overrides
                 )
             return reading
 
@@ -168,7 +168,7 @@ class FleetPoller:
             self.history.maybe_save(reading)
             if self.alerts:
                 self.alerts.on_reading(
-                    reading, configured=True, overrides=tx.alert_overrides
+                    reading, configured=True, overrides=tx.effective_alert_overrides
                 )
             return reading
 
@@ -177,7 +177,7 @@ class FleetPoller:
             self.history.maybe_save(reading)
             if self.alerts:
                 self.alerts.on_reading(
-                    reading, configured=True, overrides=tx.alert_overrides
+                    reading, configured=True, overrides=tx.effective_alert_overrides
                 )
             return reading
 
@@ -198,7 +198,7 @@ class FleetPoller:
             self.history.maybe_save(reading)
             if self.alerts:
                 self.alerts.on_reading(
-                    reading, configured=True, overrides=tx.alert_overrides
+                    reading, configured=True, overrides=tx.effective_alert_overrides
                 )
             return reading
 
@@ -222,7 +222,7 @@ class FleetPoller:
             self.history.maybe_save(reading)
             if self.alerts:
                 self.alerts.on_reading(
-                    reading, configured=True, overrides=tx.alert_overrides
+                    reading, configured=True, overrides=tx.effective_alert_overrides
                 )
             return reading
 
@@ -304,7 +304,7 @@ class FleetPoller:
         self.history.maybe_save(reading)
         if self.alerts:
             self.alerts.on_reading(
-                reading, configured=True, overrides=tx.alert_overrides
+                reading, configured=True, overrides=tx.effective_alert_overrides
             )
         return reading
 

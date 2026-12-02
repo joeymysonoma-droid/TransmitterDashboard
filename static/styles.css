@@ -1154,6 +1154,18 @@ body[data-page="fleet"] .toast {
 .pct-bad { color: var(--red); }
 .pct-none { color: var(--muted); }
 .pct-plain { font-weight: 500; }
+.role-tag {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
 
 .spark { display: block; overflow: visible; }
 .spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }

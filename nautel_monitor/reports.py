@@ -348,6 +348,7 @@ def _unit_directory(config: AppConfig) -> dict[tuple[str, str], dict[str, str]]:
         units[("tx", tx.id)] = {
             "name": tx.name, "model": tx.model,
             "location": tx.location, "station": tx.station,
+            "role": tx.role,
         }
     for stl in config.stl_devices:
         units[("stl", stl.id)] = {
@@ -397,6 +398,7 @@ def _summarize(
             "location": meta.get("location") or "",
             "station": meta.get("station") or "",
             "configured": key in directory,
+            "role": meta.get("role") or ("main" if kind == "tx" else ""),
             **metrics,
             "alarms": alarm["alarms"],
             "alarm_minutes": round(alarm["alarm_minutes"], 1),
@@ -430,7 +432,9 @@ def _scope_options(units: dict[tuple[str, str], dict[str, Any]]) -> dict[str, An
 
 
 def _fleet(units: list[dict[str, Any]], interval: int) -> dict[str, Any]:
-    tx = [u for u in units if u["kind"] == "tx"]
+    all_tx = [u for u in units if u["kind"] == "tx"]
+    # Backup transmitters are expected to be off; keep them out of on-air totals.
+    tx = [u for u in all_tx if u.get("role") != "backup"]
     stl = [u for u in units if u["kind"] == "stl"]
     def reachable(unit: dict[str, Any]) -> float:
         return unit["samples"] * (unit["uptime_pct"] or 0) / 100.0
@@ -440,8 +444,10 @@ def _fleet(units: list[dict[str, Any]], interval: int) -> dict[str, Any]:
     tx_on = sum(reachable(u) * (u["on_air_pct"] or 0) / 100.0 for u in tx)
     stl_up = sum(reachable(u) for u in stl)
     stl_ok = sum(reachable(u) * (u["link_up_pct"] or 0) / 100.0 for u in stl)
+    backup_off_air = sum(u.get("off_air_minutes") or 0 for u in all_tx if u.get("role") == "backup")
     return {
         "transmitters": len(tx),
+        "backup_transmitters": len(all_tx) - len(tx),
         "samples": tx_samples + sum(u["samples"] for u in stl),
         "tx_samples": tx_samples,
         "stl_samples": sum(u["samples"] for u in stl),
@@ -450,6 +456,7 @@ def _fleet(units: list[dict[str, Any]], interval: int) -> dict[str, Any]:
         "uptime_pct": _pct(tx_up, tx_samples),
         "stl_link_up_pct": _pct(stl_ok, stl_up),
         "off_air_minutes": round(sum(u.get("off_air_minutes") or 0 for u in tx), 1),
+        "backup_off_air_minutes": round(backup_off_air, 1),
         "alarms": sum(u["alarms"] for u in units),
         "tx_alarms": sum(u["alarms"] for u in tx),
         "stl_alarms": sum(u["alarms"] for u in stl),
@@ -465,6 +472,7 @@ def _daily_series(
     period: Period,
     rows: list[dict[str, Any]],
     episodes: list[dict[str, Any]],
+    backups: set[str] | None = None,
 ) -> dict[str, Any]:
     """Fleet and per-unit day-by-day series for trend charts."""
     days = [period.first_day + timedelta(days=i) for i in range(period.days)]
@@ -492,9 +500,11 @@ def _daily_series(
         samples = int(row.get("samples") or 0)
         up = int(row.get("up_samples") or 0)
         ok = int(row.get("ok_samples") or 0)
+        is_backup = row["unit_kind"] == "tx" and row["unit_id"] in (backups or set())
         bucket = fleet_tx if row["unit_kind"] == "tx" else fleet_stl
-        bucket[day][0] += ok
-        bucket[day][1] += up
+        if not is_backup:
+            bucket[day][0] += ok
+            bucket[day][1] += up
         uid = f"{row['unit_kind']}:{row['unit_id']}"
         entry = per_unit.setdefault(uid, {})
         entry[day] = {
@@ -619,7 +629,12 @@ def build_report(
         "fleet": fleet,
         "previous_fleet": prev_fleet,
         "units": unit_list,
-        "daily": _daily_series(period, rows, episodes),
+        "daily": _daily_series(
+            period,
+            rows,
+            episodes,
+            {u["id"] for u in unit_list if u["kind"] == "tx" and u.get("role") == "backup"},
+        ),
         "top_alarms": _top_conditions(episodes, period, units),
         "alarm_log_count": len(episodes),
         "alarms_comparable": alarms_comparable,
@@ -645,7 +660,8 @@ def _csv(fieldnames: list[str], rows: list[dict[str, Any]]) -> str:
 
 
 SUMMARY_FIELDS = [
-    "scope", "period_start", "period_end", "type", "id", "name", "model", "location", "station",
+    "scope", "period_start", "period_end", "type", "id", "name", "model", "role",
+    "location", "station",
     "reachable_pct", "unreachable_minutes", "on_air_pct", "off_air_minutes",
     "link_up_pct", "link_down_minutes",
     "coverage_pct", "fwd_avg_w", "fwd_min_w", "fwd_max_w", "rfl_avg_w", "rfl_max_w",

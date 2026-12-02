@@ -118,6 +118,9 @@ class TransmitterConfig:
     http_password: str = ""
     location: str = ""
     station: str = ""
+    # "main" or "backup". A backup TX is expected to sit off: it does not count
+    # toward off-air time or fleet on-air %, and RF off is not alerted.
+    role: str = "main"
     # Optional per-TX alert overrides. Present keys replace global alerts.*;
     # explicit null disables a threshold for this TX only.
     alert_overrides: dict[str, Any] = field(default_factory=dict)
@@ -125,6 +128,17 @@ class TransmitterConfig:
     controls_enabled: bool | None = None
     controls_password: str = ""
     snmp_write_community: str = ""
+
+    @property
+    def is_backup(self) -> bool:
+        return self.role == "backup"
+
+    @property
+    def effective_alert_overrides(self) -> dict[str, Any]:
+        """Alert overrides, with RF-off alerts off by default for a backup TX."""
+        if self.is_backup:
+            return {"on_rf_off": False, **self.alert_overrides}
+        return self.alert_overrides
 
     @property
     def configured(self) -> bool:

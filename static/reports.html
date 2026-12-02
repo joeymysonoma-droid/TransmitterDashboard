@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Reports — ASMG TX Dashboard</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20">
+  <link rel="stylesheet" href="/static/styles.css?v=21">
 </head>
 <body data-page="reports">
   <div class="container report-page">
@@ -137,7 +137,8 @@
     <section class="report-notes sub">
       <p><strong>How these numbers work.</strong> <em>Reachable</em> is the share of stored readings where the unit answered.
         <em>On air</em> and <em>Link up</em> are measured over reachable time only, so a network or VPN outage is not
-        counted as the transmitter going off air. <em>Coverage</em> is how much of the period the dashboard was recording.
+        counted as the transmitter going off air. Transmitters marked <em>Backup</em> in Settings are expected to be off:
+        their off time is shown on their row but left out of off-air time, fleet on-air and the under-99% count. <em>Coverage</em> is how much of the period the dashboard was recording.
         Alarm counts come from the alarm log, which starts recording when this version is installed.
         Days are in this PC's local time. A station report includes units shared with other stations
         (for example a "KZST &amp; KJZY" link appears in both the KZST and KJZY reports), so station reports should not be added together. Changes (▲▼) compare with <span id="prev-label">the previous period</span>.</p>
@@ -149,7 +150,7 @@
     <div class="title" id="toast-title"></div>
     <div class="body" id="toast-body"></div>
   </div>
-  <script src="/static/app.js?v=20"></script>
-  <script src="/static/reports.js?v=20"></script>
+  <script src="/static/app.js?v=21"></script>
+  <script src="/static/reports.js?v=21"></script>
 </body>
 </html>

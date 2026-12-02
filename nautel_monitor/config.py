@@ -95,6 +95,10 @@ def _stl_from_dict(raw: dict[str, Any]) -> StlDeviceConfig:
     )
 
 
+def _tx_role(value: Any) -> str:
+    return "backup" if str(value or "").strip().lower() in {"backup", "standby", "aux"} else "main"
+
+
 def _tx_from_dict(raw: dict[str, Any]) -> TransmitterConfig:
     overrides = raw.get("alerts")
     controls_enabled = raw.get("controls_enabled")
@@ -115,6 +119,7 @@ def _tx_from_dict(raw: dict[str, Any]) -> TransmitterConfig:
         http_password=str(raw.get("http_password") or raw.get("password") or ""),
         location=str(raw.get("location") or ""),
         station=str(raw.get("station") or ""),
+        role=_tx_role(raw.get("role")),
         alert_overrides=dict(overrides) if isinstance(overrides, dict) else {},
         controls_enabled=_optional_bool(controls_enabled),
         controls_password=controls_password,
@@ -278,6 +283,8 @@ def _tx_to_dict(tx: TransmitterConfig) -> dict[str, Any]:
         "location": tx.location,
         "station": tx.station,
     }
+    if tx.is_backup:
+        payload["role"] = "backup"
     if tx.snmp_write_community:
         payload["snmp_write_community"] = tx.snmp_write_community
     if tx.controls_enabled is not None:
@@ -421,6 +428,7 @@ def merge_secrets(incoming: AppConfig, existing: AppConfig) -> AppConfig:
                 http_password=password,
                 location=tx.location,
                 station=tx.station,
+                role=tx.role,
                 alert_overrides=dict(tx.alert_overrides),
                 controls_enabled=tx.controls_enabled,
                 controls_password=ctrl_password,

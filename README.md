@@ -78,6 +78,7 @@ Downloads (CSV, UTF-8 with BOM so Excel opens them cleanly):
 How the numbers are worked out:
 
 - *Reachable* is the share of stored readings where the unit answered. *On air* (RF on) and *Link up* are measured over reachable time only, so a network or VPN outage between this PC and a site is not reported as the transmitter going off air
+- *Backup transmitters*: set **Role → Backup (normally off)** on a TX in Settings (`role: backup` in `transmitters.yaml`). Its off time is shown on its own row but left out of off-air time, fleet on-air %, and the under-99% count. A backup TX also does not raise an RF-off alarm unless that TX's `alerts.on_rf_off` is set to `true`
 - *Coverage* (hover a Reachable value) is how much of the period the dashboard was running and recording
 - Days are in the dashboard PC's local time
 - Completed days are summarized into a `daily_rollups` table that is kept after raw readings pass `history_retention_days`, so month-over-month and year-over-year trends survive the 90-day purge

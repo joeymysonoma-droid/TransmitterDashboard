@@ -1451,6 +1451,13 @@ function renderTxEditor(transmitters) {
           ${field("Host", `tx.${idx}.host`, tx.host || "")}
           ${field("Location", `tx.${idx}.location`, tx.location || "")}
           ${field("Station", `tx.${idx}.station`, tx.station || "")}
+          <label class="form-field">
+            <span>Role</span>
+            <select name="tx.${idx}.role" title="Backup: expected to be off. Not counted as off-air in reports, and RF off does not alert.">
+              <option value="main" ${tx.role === "backup" ? "" : "selected"}>Main</option>
+              <option value="backup" ${tx.role === "backup" ? "selected" : ""}>Backup (normally off)</option>
+            </select>
+          </label>
           ${field("SNMP community", `tx.${idx}.snmp_community`, tx.snmp_community || "public")}
           ${field("SNMP port", `tx.${idx}.snmp_port`, tx.snmp_port ?? 161, "number")}
           ${field("HTTP port", `tx.${idx}.http_port`, tx.http_port ?? 80, "number")}
@@ -1509,6 +1516,7 @@ function collectConfigFromForm() {
       host: String(readInput(`tx.${idx}.host`, card) || "").trim(),
       location: String(readInput(`tx.${idx}.location`, card) || "").trim(),
       station: String(readInput(`tx.${idx}.station`, card) || "").trim(),
+      role: String(readInput(`tx.${idx}.role`, card) || "main"),
       snmp_community: String(readInput(`tx.${idx}.snmp_community`, card) || "public"),
       snmp_port: Number(readInput(`tx.${idx}.snmp_port`, card) || 161),
       http_port: Number(readInput(`tx.${idx}.http_port`, card) || 80),
