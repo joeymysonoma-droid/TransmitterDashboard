@@ -2,7 +2,7 @@
 ; Wizard asks for HTTP port and writes it into %LOCALAPPDATA%\ASMG TX Dashboard\config\transmitters.yaml
 
 #define MyAppName "ASMG TX Dashboard"
-#define MyAppVersion "1.7.0"
+#define MyAppVersion "1.8.0"
 #define MyAppPublisher "ASMG"
 #define MyAppExeName "AsmgTxDashboard.exe"
 #define MyAppDirName "ASMG TX Dashboard"
