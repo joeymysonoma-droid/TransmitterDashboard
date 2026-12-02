@@ -271,7 +271,7 @@ function alertVisible(alert, sel) {
   if (stl) {
     if (sel.tx) return false;
     if (sel.stl && stl.stl_id !== sel.stl) return false;
-    if (sel.station && placeLabel(stl.station) !== sel.station) return false;
+    if (!onStation(stl, sel.station)) return false;
     if (sel.location && placeLabel(stl.location) !== sel.location) return false;
     return true;
   }
@@ -279,7 +279,7 @@ function alertVisible(alert, sel) {
   if (!tx) return !sel.location && !sel.station && !sel.tx && !sel.stl;
   if (sel.stl) return false;
   if (sel.tx && tx.tx_id !== sel.tx) return false;
-  if (sel.station && placeLabel(tx.station) !== sel.station) return false;
+  if (!onStation(tx, sel.station)) return false;
   if (sel.location && placeLabel(tx.location) !== sel.location) return false;
   return true;
 }
@@ -384,6 +384,28 @@ function placeLabel(value) {
   return text || UNASSIGNED;
 }
 
+/* A station field can name more than one station ("KZST & KJZY"). The unit belongs
+   to each call sign, so it shows in every station's device list. Same separators as
+   station_parts() in nautel_monitor/reports.py. */
+function stationList(value) {
+  const parts = String(value || "")
+    .split(/[&,/+]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return parts.length ? parts : [UNASSIGNED];
+}
+
+function onStation(unit, station) {
+  if (!station) return true;
+  const have = stationList(unit.station).map((part) => part.toLowerCase());
+  return stationList(station).some((part) => have.includes(part.toLowerCase()));
+}
+
+/* Station to select for a unit: keep the current one if the unit belongs to it. */
+function stationFor(unit, current) {
+  return current && onStation(unit, current) ? current : stationList(unit.station)[0];
+}
+
 function rollup(units) {
   const rank = { online: 1, degraded: 2, offline: 3 };
   let status = "online";
@@ -426,8 +448,12 @@ function buildStations(transmitters, stlDevices, group) {
     if (!children.has(secondary)) children.set(secondary, emptyBag());
     return children.get(secondary);
   };
-  for (const tx of transmitters) bucket(placeLabel(tx.location), placeLabel(tx.station)).txs.push(tx);
-  for (const stl of stlDevices) bucket(placeLabel(stl.location), placeLabel(stl.station)).stls.push(stl);
+  for (const tx of transmitters) {
+    for (const station of stationList(tx.station)) bucket(placeLabel(tx.location), station).txs.push(tx);
+  }
+  for (const stl of stlDevices) {
+    for (const station of stationList(stl.station)) bucket(placeLabel(stl.location), station).stls.push(stl);
+  }
   return [...primaries.keys()].sort(sortPlace).map((label) => {
     const childMap = primaries.get(label);
     const children = [...childMap.keys()].sort(sortPlace).map((child) => {
@@ -439,7 +465,8 @@ function buildStations(transmitters, stlDevices, group) {
     return {
       label,
       children,
-      ...rollup(children.flatMap((child) => bagUnits(child))),
+      // A shared unit sits under several stations; count it once for the group.
+      ...rollup([...new Set(children.flatMap((child) => bagUnits(child)))]),
     };
   });
 }
@@ -490,7 +517,7 @@ function toggleCollapsed(key) {
 function filterUnits(transmitters, sel) {
   return transmitters.filter((tx) => {
     if (sel.location && placeLabel(tx.location) !== sel.location) return false;
-    if (sel.station && placeLabel(tx.station) !== sel.station) return false;
+    if (!onStation(tx, sel.station)) return false;
     return true;
   });
 }
@@ -498,7 +525,7 @@ function filterUnits(transmitters, sel) {
 function filterStl(devices, sel) {
   return (devices || []).filter((stl) => {
     if (sel.location && placeLabel(stl.location) !== sel.location) return false;
-    if (sel.station && placeLabel(stl.station) !== sel.station) return false;
+    if (!onStation(stl, sel.station)) return false;
     return true;
   });
 }
@@ -765,29 +792,29 @@ function renderWallGroups(transmitters, stlDevices, sel) {
     .join("");
 }
 
-function navUnitButton(item, sel, kind) {
+function navUnitButton(item, sel, kind, station) {
   const id = kind === "stl" ? item.stl_id : item.tx_id;
-  const active = kind === "stl" ? sel.stl === id : sel.tx === id;
+  const active = (kind === "stl" ? sel.stl === id : sel.tx === id) && (!sel.station || sel.station === station);
   const attr = kind === "stl" ? "data-stl" : "data-tx";
   return `
-    <button type="button" class="nav-unit${active ? " is-active" : ""}" data-nav="${kind}" data-location="${escapeHtml(placeLabel(item.location))}" data-station="${escapeHtml(placeLabel(item.station))}" ${attr}="${escapeHtml(id)}">
+    <button type="button" class="nav-unit${active ? " is-active" : ""}" data-nav="${kind}" data-location="${escapeHtml(placeLabel(item.location))}" data-station="${escapeHtml(station || stationList(item.station)[0])}" ${attr}="${escapeHtml(id)}">
       <span class="lamp lamp-${linkKind(item.status)}" aria-hidden="true"></span>
       <span class="nav-label">${escapeHtml(item.name)}</span>
     </button>`;
 }
 
-function stlDropdowns(devices, sel, prefix, collapsed) {
+function stlDropdowns(devices, sel, prefix, collapsed, station) {
   const stls = devices.filter((item) => !isMonitor(item));
   const monitors = devices.filter(isMonitor);
   return (
-    kindDropdown("STLs", stls, sel, "stl", `${prefix}:stl`, collapsed) +
-    (monitors.length ? kindDropdown("Monitoring", monitors, sel, "stl", `${prefix}:mon`, collapsed) : "")
+    kindDropdown("STLs", stls, sel, "stl", `${prefix}:stl`, collapsed, station) +
+    (monitors.length ? kindDropdown("Monitoring", monitors, sel, "stl", `${prefix}:mon`, collapsed, station) : "")
   );
 }
 
-function kindDropdown(title, units, sel, kind, collapseKey, collapsed) {
+function kindDropdown(title, units, sel, kind, collapseKey, collapsed, station) {
   const closed = collapsed.has(collapseKey);
-  const buttons = units.map((item) => navUnitButton(item, sel, kind)).join("");
+  const buttons = units.map((item) => navUnitButton(item, sel, kind, station)).join("");
   return `
     <div class="nav-kind${closed ? " is-collapsed" : ""}">
       <button type="button" class="nav-kind-btn" data-collapse="${escapeHtml(collapseKey)}" aria-expanded="${closed ? "false" : "true"}">
@@ -821,8 +848,8 @@ function renderNavigator(transmitters, sel) {
               .map((child) => {
                 const prefix = `${key}:${child.label}`;
                 return (
-                  kindDropdown("TXs", child.txs, sel, "tx", `${prefix}:tx`, collapsed) +
-                  stlDropdowns(child.stls, sel, prefix, collapsed)
+                  kindDropdown("TXs", child.txs, sel, "tx", `${prefix}:tx`, collapsed, child.label) +
+                  stlDropdowns(child.stls, sel, prefix, collapsed, child.label)
                 );
               })
               .join("")
@@ -837,8 +864,8 @@ function renderNavigator(transmitters, sel) {
               <span class="nav-label">${escapeHtml(child.label)}</span>
               <span class="nav-count">${child.alarms}</span>
             </button>
-            ${kindDropdown("TXs", child.txs, sel, "tx", `${prefix}:tx`, collapsed)}
-            ${stlDropdowns(child.stls, sel, prefix, collapsed)}`;
+            ${kindDropdown("TXs", child.txs, sel, "tx", `${prefix}:tx`, collapsed, child.label)}
+            ${stlDropdowns(child.stls, sel, prefix, collapsed, child.label)}`;
               })
               .join("");
       const locAttr = group === "station" ? "" : node.label;
@@ -1030,12 +1057,13 @@ function onPanelClick(event) {
   const tx = shell.transmitters.find((item) => item.tx_id === strip.getAttribute("data-tx-id"));
   const unit = stl || tx;
   if (!unit) return;
+  const station = stationFor(unit, sel.station);
   if (sel.group === "station") {
-    sel.station = placeLabel(unit.station);
+    sel.station = station;
     sel.location = "";
   } else {
     sel.location = placeLabel(unit.location);
-    sel.station = placeLabel(unit.station);
+    sel.station = station;
   }
   sel.tx = tx ? tx.tx_id : "";
   sel.stl = stl ? stl.stl_id : "";
@@ -1117,14 +1145,18 @@ function renderBreadcrumb(tx, elementId = "tx-breadcrumb") {
   if (!el || !tx) return;
   const group = localStorage.getItem("asmg-group") === "station" ? "station" : "location";
   const loc = placeLabel(tx.location);
-  const st = placeLabel(tx.station);
   const params = new URLSearchParams();
   params.set("group", group);
   params.set("location", loc);
   const locHref = `/?${params.toString()}`;
-  params.set("station", st);
-  const stHref = `/?${params.toString()}`;
-  el.innerHTML = `<a href="${locHref}">${escapeHtml(loc)}</a> / <a href="${stHref}">${escapeHtml(st)}</a> / <span>${escapeHtml(tx.name)}</span>`;
+  // One link per station the unit serves ("KZST & KJZY" -> KZST, KJZY).
+  const stationLinks = stationList(tx.station)
+    .map((st) => {
+      params.set("station", st);
+      return `<a href="/?${params.toString()}">${escapeHtml(st)}</a>`;
+    })
+    .join(" &amp; ");
+  el.innerHTML = `<a href="${locHref}">${escapeHtml(loc)}</a> / ${stationLinks} / <span>${escapeHtml(tx.name)}</span>`;
 }
 
 function renderDetail(tx) {

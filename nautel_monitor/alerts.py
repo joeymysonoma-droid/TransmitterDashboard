@@ -10,7 +10,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .models import AlertConfig, StlReading, TransmitterReading
 
@@ -107,7 +107,26 @@ class AlertEngine:
         self._last_error = ""
         self._last_sent_at: str | None = None
         self._recent_events: list[dict[str, str]] = []
+        # Optional alarm log: called as sink(event, key, message, iso_time) with
+        # event "start" or "end". Used by reports; failures never block alerting.
+        self.event_sink: Callable[[str, str, str, str], None] | None = None
         self._load()
+
+    def _log_locked(self, event: str, key: str, message: str, stamp: str) -> None:
+        if self.event_sink is None:
+            return
+        try:
+            self.event_sink(event, key, message, stamp)
+        except Exception as error:  # pragma: no cover - logging only
+            logger.warning("Alarm log write failed: %s", error)
+
+    def active_snapshot(self) -> dict[str, tuple[str, str]]:
+        """Active alert key -> (message, first seen)."""
+        with self._lock:
+            return {
+                key: (message, self._first_seen.get(key, ""))
+                for key, message in self._active.items()
+            }
 
     def status(self) -> dict[str, object]:
         ready, reason = email_ready(self.config)
@@ -219,7 +238,9 @@ class AlertEngine:
         streak_key = f"stl:{stl_id}"
         with self._lock:
             stale = [key for key in self._active if key.startswith(prefix)]
+            ended = datetime.now(timezone.utc).isoformat()
             for key in stale:
+                self._log_locked("end", key, "", ended)
                 self._active.pop(key, None)
                 self._last_sent.pop(key, None)
                 self._first_seen.pop(key, None)
@@ -392,7 +413,9 @@ class AlertEngine:
         prefix = f"{tx_id}:"
         with self._lock:
             stale = [key for key in self._active if key.startswith(prefix)]
+            ended = datetime.now(timezone.utc).isoformat()
             for key in stale:
+                self._log_locked("end", key, "", ended)
                 self._active.pop(key, None)
                 self._last_sent.pop(key, None)
                 self._first_seen.pop(key, None)
@@ -454,6 +477,7 @@ class AlertEngine:
                     self._alert_sent.discard(key)
                     recovered.append(key)
                 self._push_event_locked("recovered", key)
+                self._log_locked("end", key, "", cleared.isoformat())
                 changed = True
 
             for key, message in updates.items():
@@ -466,6 +490,7 @@ class AlertEngine:
                 if not was_active:
                     self._first_seen[key] = stamp
                     self._push_event_locked("alert", message)
+                    self._log_locked("start", key, message, stamp)
                     changed = True
                 if self._is_suppressed_locked(key, now):
                     continue

@@ -28,6 +28,16 @@ from .controls import (
 from .history import HistoryStore
 from .paths import data_dir, resolve_config_path, static_dir
 from .poller import FleetPoller
+from .reports import (
+    PRESETS,
+    Scope,
+    alarms_csv,
+    build_report,
+    daily_csv,
+    report_filename,
+    resolve_period,
+    summary_csv,
+)
 from .stl_poller import StlPoller
 
 
@@ -42,6 +52,8 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         min_interval=config.history_min_interval_seconds,
     )
     alerts = AlertEngine(config.alerts, data / "alert_state.json")
+    history.reconcile_alarms(alerts.active_snapshot())
+    alerts.event_sink = _alarm_sink(history)
     poller = FleetPoller(config, history, alerts=alerts)
     stl_poller = StlPoller(config, history, alerts=alerts)
 
@@ -256,6 +268,75 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             "stl_summary": _stl_summary(stl_poller.get_all()),
         }
 
+    def _period(preset: str, start: str | None, end: str | None):
+        try:
+            return resolve_period(preset, start, end)
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+
+    def _csv_response(text: str, filename: str) -> Response:
+        return Response(
+            content=text,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
+    report_preset = Query("last7", pattern="^(" + "|".join(PRESETS) + ")$")
+
+    @app.get("/api/reports")
+    def get_report(
+        preset: str = report_preset,
+        start: str | None = None,
+        end: str | None = None,
+        location: str | None = None,
+        station: str | None = None,
+    ) -> dict:
+        period = _period(preset, start, end)
+        return build_report(history, poller.config, period, Scope.of(location, station))
+
+    @app.get("/api/reports/summary.csv")
+    def report_summary_csv(
+        preset: str = report_preset,
+        start: str | None = None,
+        end: str | None = None,
+        location: str | None = None,
+        station: str | None = None,
+    ) -> Response:
+        period = _period(preset, start, end)
+        scope = Scope.of(location, station)
+        report = build_report(history, poller.config, period, scope)
+        return _csv_response(
+            summary_csv(report), report_filename(period, "summary", scope)
+        )
+
+    @app.get("/api/reports/daily.csv")
+    def report_daily_csv(
+        preset: str = report_preset,
+        start: str | None = None,
+        end: str | None = None,
+        location: str | None = None,
+        station: str | None = None,
+    ) -> Response:
+        period = _period(preset, start, end)
+        scope = Scope.of(location, station)
+        report = build_report(history, poller.config, period, scope)
+        return _csv_response(daily_csv(report), report_filename(period, "daily", scope))
+
+    @app.get("/api/reports/alarms.csv")
+    def report_alarms_csv(
+        preset: str = report_preset,
+        start: str | None = None,
+        end: str | None = None,
+        location: str | None = None,
+        station: str | None = None,
+    ) -> Response:
+        period = _period(preset, start, end)
+        scope = Scope.of(location, station)
+        return _csv_response(
+            alarms_csv(history, poller.config, period, scope),
+            report_filename(period, "alarms", scope),
+        )
+
     @app.get("/api/history/stats")
     def history_stats() -> dict:
         return history.stats()
@@ -321,6 +402,10 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     def wall_page() -> FileResponse:
         return FileResponse(static / "wall.html")
 
+    @app.get("/reports")
+    def reports_page() -> FileResponse:
+        return FileResponse(static / "reports.html")
+
     @app.get("/settings")
     def settings_page() -> FileResponse:
         return FileResponse(static / "settings.html")
@@ -333,6 +418,16 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=str(static)), name="static")
     return app
+
+
+def _alarm_sink(history: HistoryStore):
+    def sink(event: str, key: str, message: str, stamp: str) -> None:
+        if event == "start":
+            history.record_alarm_start(key, message, stamp)
+        elif event == "end":
+            history.record_alarm_end(key, stamp)
+
+    return sink
 
 
 async def _json_body(request: Request) -> dict[str, Any]:

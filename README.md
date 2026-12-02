@@ -6,9 +6,11 @@ Local web dashboard for **Nautel VS300 / VX**, **AAT FM**, **GatesAir Flexiva**,
 
 - **Fleet console** (`/`): navigator grouped **by location** or **by station** (toggle, remembered), channel strips with status lamps and meter bars (alert limits drawn as ticks), and an alarm table filtered to the current selection. Selection lives in the URL (`?group=&location=&station=&tx=&stl=`), so views can be bookmarked
 - STL links appear under their station in the navigator and console; they keep their own history table and alert keys
+- **Shared stations:** a unit whose station field names more than one call sign (`KZST & KJZY`, also `,` `/` `+`) is listed under each of those stations in the navigator, console, wall view, and reports, and its breadcrumb links to each one
 - **STL page** (`/stl`): HD Link, IP Link, Comrex, BRIC-Link, and Inovonics Instream cards (link state, a few meters, alarm count)
 - **Wall / TOC view** (`/wall`): the same location/station grouping with large high-contrast strips for TV displays
 - **Settings** (`/settings`): edit transmitters, alerts, and RF control gating in the browser
+- **Reports** (`/reports`): weekly / monthly fleet reports with trends, period-over-period changes, CSV downloads, and Print / Save PDF (see [Reports](#reports))
 - Per-TX detail: grouped meters, active alarms, **model-aware** history charts (1h / 24h / 7d / 30d)
 - Alerts: dashboard banner + toast, **Ack / Snooze**, recent event history, optional SMTP email
 - **RF controls** (default **off**): gated RF On/Off on detail pages (password + confirm)
@@ -46,7 +48,42 @@ python main.py --port 8090
 | `/stl` | STL links (HD Link, IP Link, Comrex, BRIC-Link, Inovonics Instream) |
 | `/stl/{id}` | One STL link, numeric meter charts |
 | `/settings` | Web config editor (transmitters and STL) |
+| `/reports` | Weekly / monthly reports, trends, CSV and PDF downloads |
 | `/tx/{id}` | Transmitter detail + charts + RF controls (when enabled) |
+
+## Reports
+
+Open **Reports** from the fleet console (or `/reports`). Pick **This week**, **Last week**, **This month**, **Last month**, **Last 7 / 30 days**, or a custom date range. Use the **Location** and **Station** pickers to run the report for one site or one station (or both: one station at one site). The URL keeps the choices (`/reports?preset=last_month&station=KSRO`), so a report can be bookmarked, and the CSV downloads and PDF follow the same filter.
+
+A station report includes units shared with other stations: a link whose station is `KZST & KJZY` (also `,` `/` `+`) appears in both the KZST and the KJZY report. Don't add station reports together; use the all-locations report for fleet totals.
+
+Each report shows:
+
+- Fleet totals: on-air %, transmitter reachability, total off-air time, alarm count and time in alarm, STL link-up %, and how many transmitters were under 99% on air. Changes (▲▼) compare with the previous period of the same kind (last week vs the week before, this month vs the same days last month)
+- Daily charts: fleet on-air % and alarms per day
+- Per-transmitter table: reachable %, on-air %, off-air time, average / min / max forward power, a daily power sparkline, max VSWR, max heatsink, alarms
+- Per-STL table: reachable %, link-up %, link-down time, alarms
+- Most frequent alarms by unit and condition
+
+Downloads (CSV, UTF-8 with BOM so Excel opens them cleanly):
+
+| File | Contents |
+|------|----------|
+| Summary | One row per unit for the period, with previous-period figures |
+| Daily detail | One row per unit per day |
+| Alarm log | Every alarm episode: start, clear, duration, unit, condition |
+
+**Print / Save PDF** prints a white, landscape version of the page. Choose *Save as PDF* as the printer to attach it to a weekly or monthly report.
+
+How the numbers are worked out:
+
+- *Reachable* is the share of stored readings where the unit answered. *On air* (RF on) and *Link up* are measured over reachable time only, so a network or VPN outage between this PC and a site is not reported as the transmitter going off air
+- *Coverage* (hover a Reachable value) is how much of the period the dashboard was running and recording
+- Days are in the dashboard PC's local time
+- Completed days are summarized into a `daily_rollups` table that is kept after raw readings pass `history_retention_days`, so month-over-month and year-over-year trends survive the 90-day purge
+- Alarm counts come from a new `alarm_events` table (kept 2 years). It starts recording when this version is installed; alarm changes (▲▼) stay hidden until the log covers the previous period
+
+API: `GET /api/reports?preset=last_week` (JSON), plus `/api/reports/summary.csv`, `/api/reports/daily.csv`, `/api/reports/alarms.csv`. Use `preset=custom&start=YYYY-MM-DD&end=YYYY-MM-DD` for a custom range. Add `location=` and/or `station=` to filter (`Unassigned` matches units with that field blank).
 
 ## Nautel SNMP checklist
 

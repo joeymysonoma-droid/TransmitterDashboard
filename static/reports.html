@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports — ASMG TX Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css?v=20">
+</head>
+<body data-page="reports">
+  <div class="container report-page">
+    <header class="no-print">
+      <div>
+        <div class="breadcrumb"><a href="/">← Fleet</a></div>
+        <h1>Reports</h1>
+        <p class="sub">On-air time, power, temperature and alarm trends for weekly and monthly reports.</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="/stl">STL</a>
+        <a class="btn" href="/settings">Settings</a>
+        <button id="print-btn" class="primary" type="button">Print / Save PDF</button>
+      </div>
+    </header>
+
+    <div class="print-only print-head">
+      <h1 id="print-title">ASMG Transmitter Report</h1>
+      <p id="print-period"></p>
+    </div>
+
+    <section class="panel report-controls no-print" aria-label="Report period">
+      <div class="range-tabs" id="preset-tabs" role="group" aria-label="Period">
+        <button type="button" data-preset="this_week">This week</button>
+        <button type="button" data-preset="last_week">Last week</button>
+        <button type="button" data-preset="this_month">This month</button>
+        <button type="button" data-preset="last_month">Last month</button>
+        <button type="button" data-preset="last7">Last 7 days</button>
+        <button type="button" data-preset="last30">Last 30 days</button>
+        <button type="button" data-preset="custom">Custom</button>
+      </div>
+      <div class="scope-pickers" role="group" aria-label="Location and station">
+        <label>Location
+          <select id="scope-location"><option value="">All locations</option></select>
+        </label>
+        <label>Station
+          <select id="scope-station"><option value="">All stations</option></select>
+        </label>
+      </div>
+      <form id="custom-range" class="custom-range" hidden>
+        <label>From <input type="date" id="custom-start" required></label>
+        <label>To <input type="date" id="custom-end" required></label>
+        <button type="submit" class="primary">Apply</button>
+      </form>
+      <div class="report-downloads">
+        <span class="sub">Download (CSV, opens in Excel):</span>
+        <a class="btn" id="dl-summary" href="#">Summary</a>
+        <a class="btn" id="dl-daily" href="#">Daily detail</a>
+        <a class="btn" id="dl-alarms" href="#">Alarm log</a>
+      </div>
+    </section>
+
+    <div class="report-title">
+      <h2 id="period-label">Loading…</h2>
+      <p class="sub" id="period-sub"></p>
+    </div>
+    <p id="report-error" class="error-text" hidden></p>
+    <p id="report-empty" class="empty" hidden>No readings were stored for this period. Reports fill in as the dashboard polls.</p>
+
+    <section id="kpis" class="summary report-kpis" aria-label="Fleet totals"></section>
+
+    <section class="report-charts">
+      <div class="panel">
+        <h2>On-air by day</h2>
+        <p class="sub">Share of reachable transmitter time with RF on.</p>
+        <div class="chart-wrap report-chart"><canvas id="chart-onair" aria-label="Fleet on-air percent by day"></canvas></div>
+      </div>
+      <div class="panel">
+        <h2>Alarms by day</h2>
+        <p class="sub">New alarm episodes, transmitters and STL.</p>
+        <div class="chart-wrap report-chart"><canvas id="chart-alarms" aria-label="Alarms per day"></canvas></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Transmitters</h2>
+      <div class="table-wrap">
+        <table class="report-table" id="tx-table">
+          <thead>
+            <tr>
+              <th>Transmitter</th>
+              <th>Location / station</th>
+              <th class="num" title="Share of time the unit answered polls">Reachable</th>
+              <th class="num" title="RF on, as a share of reachable time">On air</th>
+              <th class="num">Off-air time</th>
+              <th class="num">Avg fwd</th>
+              <th class="num">Fwd min–max</th>
+              <th>Daily avg fwd</th>
+              <th class="num">Max VSWR</th>
+              <th class="num">Max heatsink</th>
+              <th class="num">Alarms</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="stl-section">
+      <h2>STL links</h2>
+      <div class="table-wrap">
+        <table class="report-table" id="stl-table">
+          <thead>
+            <tr>
+              <th>Link</th>
+              <th>Location / station</th>
+              <th>Model</th>
+              <th class="num">Reachable</th>
+              <th class="num" title="Link up, as a share of reachable time">Link up</th>
+              <th class="num">Link down time</th>
+              <th class="num">Alarms</th>
+              <th class="num">Time in alarm</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Most frequent alarms</h2>
+      <div class="table-wrap">
+        <table class="report-table" id="top-alarms">
+          <thead><tr><th>Unit</th><th>Condition</th><th class="num">Count</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="report-notes sub">
+      <p><strong>How these numbers work.</strong> <em>Reachable</em> is the share of stored readings where the unit answered.
+        <em>On air</em> and <em>Link up</em> are measured over reachable time only, so a network or VPN outage is not
+        counted as the transmitter going off air. <em>Coverage</em> is how much of the period the dashboard was recording.
+        Alarm counts come from the alarm log, which starts recording when this version is installed.
+        Days are in this PC's local time. A station report includes units shared with other stations
+        (for example a "KZST &amp; KJZY" link appears in both the KZST and KJZY reports), so station reports should not be added together. Changes (▲▼) compare with <span id="prev-label">the previous period</span>.</p>
+      <p id="generated-at"></p>
+    </section>
+  </div>
+  <div id="chart-tip" class="chart-tip" role="tooltip" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <div class="title" id="toast-title"></div>
+    <div class="body" id="toast-body"></div>
+  </div>
+  <script src="/static/app.js?v=20"></script>
+  <script src="/static/reports.js?v=20"></script>
+</body>
+</html>
