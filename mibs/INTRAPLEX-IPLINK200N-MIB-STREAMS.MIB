@@ -1,0 +1,1468 @@
+
+--------------------------------- INTRAPLEX-IPLINK200N-MIB-STREAMS.MIB ---------------------------------
+
+    INTRAPLEX-IPLINK200N-MIB-STREAMS DEFINITIONS ::= BEGIN
+        IMPORTS
+            intraplexMibs, intraplexGeneric, iplink200n, iplink200nMainModule, iplink200nChannelModule, iplink200nStreamModule, iplink200nNetworkModule, iplink200nSystemModule, iplink200nRedundancyModule
+                FROM GATESAIR-SMI
+            OBJECT-GROUP, MODULE-COMPLIANCE
+                FROM SNMPv2-CONF
+            Counter32, OBJECT-TYPE, MODULE-IDENTITY, OBJECT-IDENTITY
+                FROM SNMPv2-SMI
+            DateAndTime, RowStatus, DisplayString
+                FROM SNMPv2-TC;
+
+        iplink200nBaseMibModule MODULE-IDENTITY
+            LAST-UPDATED "202410031500Z"        -- October 03, 2024 at 15:00 GMT
+            ORGANIZATION
+                "Gates Air, Inc."
+            CONTACT-INFO
+                "Gates Air, Inc.
+                5300 Kings Island Drive, Suite 101
+                Mason, Ohio,45040 USA
+                (513) 459-3400
+                "
+            DESCRIPTION
+                "Initial 200N streams mib file"
+            ::= { intraplexMibs 1 }
+
+--------------------------------- Stream Table ---------------------------------
+
+iplink200nStreamTables OBJECT-IDENTITY
+    STATUS      current
+    DESCRIPTION "Configurations that are common for all streams"
+    ::= { iplink200nStreamModule 1 }                            -- 1.3.6.1.4.1.43768.3.2.9.1.2.1
+
+iplink200nStreamConfigTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF Iplink200nStreamConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "This table holds the configuration for each stream"
+    ::= { iplink200nStreamTables 1 }                            -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1
+
+iplink200nStreamConfigEntry OBJECT-TYPE
+    SYNTAX      Iplink200nStreamConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A row in the iplink200n Stream table"
+    INDEX { iplink200nStreamConfigSettingId }
+    ::= { iplink200nStreamConfigTable 1 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1
+
+Iplink200nStreamConfigEntry ::= SEQUENCE {
+                    iplink200nStreamConfigSettingId                                             Integer32,
+                    iplink200nStreamConfigConnectionState                                       INTEGER,
+                    iplink200nStreamConfigSettingName                                           DisplayString,
+                    iplink200nStreamConfigSettingDirection                                      INTEGER,
+                    iplink200nStreamConfigSettingProtocol                                       INTEGER,
+                    iplink200nStreamConfigSettingType                                           INTEGER,
+                    iplink200nStreamConfigSettingRxSrtRemoteIp                                  IpAddress,
+                    iplink200nStreamConfigSettingRxSrtRemotePort                                Integer32,
+                    iplink200nStreamConfigSettingRtpMulticastGroup                              IpAddress,
+                    iplink200nStreamConfigSettingTxRtpMulticastPort                             Integer32,
+                    iplink200nStreamConfigSettingRxRtpReceivePort                               Integer32,
+                    iplink200nStreamConfigSettingRxRole                                         INTEGER,
+                    iplink200nStreamConfigSettingsSampleRate                                    INTEGER,
+                    iplink200nStreamConfigSettingTxTtl                                          Integer32,
+                    iplink200nStreamConfigSettingRtpMulticastInterface                          IpAddress,
+                    iplink200nStreamConfigSettingStreamMode                                     INTEGER,
+                    iplink200nStreamConfigSettingStreamCodec                                    INTEGER,
+                    iplink200nStreamConfigSettingTxOpusBitRate                                  INTEGER,
+                    iplink200nStreamConfigSettingTxAacBitRate                                   INTEGER,
+                    iplink200nStreamConfigSettingChannelId                                      Integer32,
+                    iplink200nStreamConfigSettingRxBuffer                                       Integer32,
+                    iplink200nStreamConfigSettingTxSrtListeningPort                             Integer32,
+                    iplink200nStreamConfigSettingTxRtpUnicastDestinationName                    DisplayString,
+                    iplink200nStreamConfigSettingTxRtpUnicastDestinationIp                      IpAddress,
+                    iplink200nStreamConfigSettingTxRtpUnicastDestinationPort                    Integer32,
+                    iplink200nStreamConfigSettingTxRtpUnicastDestinationDelay                   Integer32,
+                    iplink200nStreamConfigSettingsIcecastMountPoint                             DisplayString,
+                    iplink200nStreamConfigSettingsIcecastIpAddress                              IpAddress,
+                    iplink200nStreamConfigSettingsIcecastPort                                   Integer32,
+                    iplink200nStreamConfigSettingsIcecastUser                                   DisplayString,
+                    iplink200nStreamConfigSettingsIcecastPassword                               DisplayString,
+                    iplink200nStreamConfigSettingsIcecastUrl                                    DisplayString,
+                    iplink200nStreamConfigSettingsIcecastGenre                                  DisplayString,
+                    iplink200nStreamConfigSettingsIcecastStationName                            DisplayString,
+                    iplink200nStreamConfigSettingsIcecastSongTitle                              DisplayString,
+                    iplink200nStreamConfigSettingsIcecastBuffer                                 Integer32,
+                    iplink200nStreamConfigSettingsIcecastDynamicMode                            INTEGER,
+                    iplink200nStreamConfigSettingsIcecastEnableMetadata                         INTEGER,
+                    iplink200nStreamConfigAdvancedTxRtpSourcePort                               Integer32,
+                    iplink200nStreamConfigAdvancedRtpFecPort                                    Integer32,
+                    iplink200nStreamConfigAdvancedRxRtpSourceIp                                 IpAddress,
+                    iplink200nStreamConfigAdvancedRxRtpSourcePort                               Integer32,
+                    iplink200nStreamConfigAdvancedTxOpusSignalType                              INTEGER,
+                    iplink200nStreamConfigAdvancedTxOpusBitrateMode                             INTEGER,
+                    iplink200nStreamConfigAdvancedTxAacTransportFmt                             INTEGER,
+                    iplink200nStreamConfigAdvancedRxAacTransportFmt                             INTEGER,
+                    iplink200nStreamConfigAdvancedPayloadType                                   Integer32,
+                    iplink200nStreamConfigAdvancedAacNumberOfFrames                             INTEGER,
+                    iplink200nStreamConfigAdvancedSrtPassphrase                                 DisplayString,
+                    iplink200nStreamConfigAdvancedRxSrtRtt                                      Integer32,
+                    iplink200nStreamConfigAdvancedRxSrtPacketLossRate                           INTEGER,
+                    iplink200nStreamConfigAdvancedRxSrtRttMultiplier                            Integer32,
+                    iplink200nStreamConfigAdvancedRxSrtLatency                                  Integer32,
+                    iplink200nStreamConfigAdvancedPcmInterval                                   INTEGER,
+                    iplink200nStreamConfigAdvancedPcmWidth                                      INTEGER,
+                    iplink200nStreamConfigAdvancedRtpTxFec                                      INTEGER,
+                    iplink200nStreamConfigAdvancedTxPriority                                    INTEGER,
+                    iplink200nStreamConfigAdvancedTxIpTos                                       Integer32,
+                    iplink200nStreamConfigAdvancedTxSrtEncryptionType                           INTEGER,
+                    iplink200nStreamConfigAdvancedRxLossThreshold                               Integer32,
+                    iplink200nStreamConfigAdvancedRxLossAveragingType                           INTEGER,
+                    iplink200nStreamConfigAdvancedRxOnOffAutoConfigure                          INTEGER,
+                    iplink200nStreamConfigAdvancedTxOnOffDisableOnNoActivity                    INTEGER,
+                    iplink200nStreamConfigAdvancedRxOnOffSourceAddrFilter                       INTEGER,
+                    iplink200nStreamConfigAdvancedRxBufferDelay                                 DisplayString,
+                    iplink200nStreamConfigAdvancedRxSourceSpecificMulticast                     INTEGER,
+                    iplink200nStreamConfigAdvancedRxSourceMulticastSource                       IpAddress,
+                    iplink200nStreamConfigAdvancedAes67Streams                                  INTEGER,
+                    iplink200nStreamConfigAdvancedEnableContacts                                INTEGER,
+                    iplink200nStreamConfigAdvancedContact1                                      INTEGER,
+                    iplink200nStreamConfigAdvancedContact2                                      INTEGER,
+                    iplink200nStreamConfigAdvancedContact3                                      INTEGER,
+                    iplink200nStreamConfigAdvancedContact4                                      INTEGER,
+                    iplink200nStreamConfigAdvancedContact5                                      INTEGER,
+                    iplink200nStreamConfigAdvancedContact6                                      INTEGER,
+                    iplink200nStreamConfigAdvancedContact7                                      INTEGER,
+                    iplink200nStreamConfigAdvancedContact8                                      INTEGER,
+                    iplink200nStreamConfigSynchrocastUseGpsTimestamp                            INTEGER,
+                    iplink200nStreamConfigIpDataIpConnectType                                   INTEGER,
+                    iplink200nStreamConfigIpDataIpConnectRxSrcIp                                IpAddress,
+                    iplink200nStreamConfigIpDataIpConnectRxDstIp                                IpAddress,
+                    iplink200nStreamConfigIpDataIpConnectRxRxForwardingIp                       IpAddress,
+                    iplink200nStreamConfigIpDataIpConnectRxInterfaceName                        DisplayString,
+                    iplink200nStreamConfigIpDataIpConnectRxDstPort                              Integer32,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimarySrcIp                 IpAddress,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimarySrcMask               IpAddress,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimaryDstIp                 IpAddress,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimaryDstMask               IpAddress,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimaryInterfaceName         DisplayString,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimaryEnableProxyArp        INTEGER,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupSrcIp                  IpAddress,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupSrcMask                IpAddress,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupDstIp                  IpAddress,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupDstMask                IpAddress,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupInterfaceName          DisplayString,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupEnableProxyArp         INTEGER,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgEnableBackupSrc              INTEGER,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgEnableReversion              INTEGER,
+                    iplink200nStreamConfigIpDataIpConnectTxBasicCfgCurrSrc                      INTEGER,
+                    iplink200nStreamConfigIpDataIpConnectTxAlarmCfgEnableAlarm                  INTEGER,
+                    iplink200nStreamConfigIpDataIpConnectTxAlarmCfgDisableAlarmOnIpDataFailure  INTEGER,
+                    iplink200nStreamConfigIpDataIpConnectTxAlarmCfgAlarmSetTimer                Integer32,
+                    iplink200nStreamConfigIpDataIpConnectTxAlarmCfgAlarmClearTimer              Integer32,
+                    iplink200nStreamConfigAdvancedMicroMPXVersion                               INTEGER,
+                    iplink200nStreamConfigAdvancedMicroMPXBitrate                               INTEGER,
+                    iplink200nStreamConfigAdvancedEnabledMicroMPXMetadata                       INTEGER,
+                    iplink200nStreamConfigAdvancedSigMode                                       INTEGER,
+                    iplink200nStreamConfigAdvancedRemoteSigPort                                 Integer32,
+                    iplink200nStreamConfigDynamicRmtChanNum                                     INTEGER,
+                    iplink200nStreamConfigDynamicRmtStreamRole                                  INTEGER,
+                    iplink200nStreamConfigDynamicRmtBufferLength                                Integer32,
+                    iplink200nStreamConfigDynamicRmtFEC                                         INTEGER,
+                    iplink200nStreamConfigDynamicRmtTimeDelay                                   Integer32,
+                    iplink200nStreamConfigDynamicRmtInterface                                   INTEGER,
+                    iplink200nStreamConfigDynamicRmtUseGPS                                      INTEGER,
+                    iplink200nStreamConfigDynamicRmtBitRate                                     INTEGER,
+                    iplink200nStreamConfigAuthId                                                Integer32,
+                    iplink200nStreamConfigRowStatus                                             RowStatus,
+                    }
+
+iplink200nStreamConfigSettingId OBJECT-TYPE
+    SYNTAX      Integer32(1..64)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Stream Settings ID"
+    ::= { iplink200nStreamConfigEntry 1 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.1.ID
+
+iplink200nStreamConfigConnectionState OBJECT-TYPE
+    SYNTAX      INTEGER {"out of service/disconnected"(0),"in service/connected"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Connection state"
+    ::= { iplink200nStreamConfigEntry 2 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.2.ID
+
+iplink200nStreamConfigSettingName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Name"
+    ::= { iplink200nStreamConfigEntry 3 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.3.ID
+
+iplink200nStreamConfigSettingDirection OBJECT-TYPE
+    SYNTAX      INTEGER {"unused"(0),"receive"(1),"transmit"(2)}
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION "Stream Direction"
+    ::= { iplink200nStreamConfigEntry 4 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.4.ID
+
+iplink200nStreamConfigSettingProtocol OBJECT-TYPE
+    SYNTAX      INTEGER {"rtp"(0),"srt"(1),"icecast"(2),"not-defined"(3)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Protocol"
+    ::= { iplink200nStreamConfigEntry 5 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.5.ID
+
+iplink200nStreamConfigSettingType OBJECT-TYPE
+    SYNTAX      INTEGER {"unicast"(0),"multicast"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Type"
+    ::= { iplink200nStreamConfigEntry 6 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.6.ID
+
+iplink200nStreamConfigSettingRxSrtRemoteIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Rx SRT Stream Remote IP"
+    ::= { iplink200nStreamConfigEntry 7 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.7.ID
+
+iplink200nStreamConfigSettingRxSrtRemotePort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Rx SRT Stream Remote Port"
+    ::= { iplink200nStreamConfigEntry 8 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.8.ID
+
+iplink200nStreamConfigSettingRtpMulticastGroup OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Stream Multicast Group"
+    ::= { iplink200nStreamConfigEntry 9 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.9.ID
+
+iplink200nStreamConfigSettingTxRtpMulticastPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Stream Multicast Port"
+    ::= { iplink200nStreamConfigEntry 10 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.10.ID
+
+iplink200nStreamConfigSettingRxRtpReceivePort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Rx Stream Receive Port"
+    ::= { iplink200nStreamConfigEntry 11 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.11.ID
+
+iplink200nStreamConfigSettingRxRole OBJECT-TYPE
+    SYNTAX      INTEGER {"primary"(0),"secondary"(1),"backup"(2),"network only"(3),"primary-group"(4),"secondary-group"(5),"backup-group"(6), "not-defined"(7)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Role"
+    ::= { iplink200nStreamConfigEntry 12 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.12.ID
+
+iplink200nStreamConfigSettingsSampleRate OBJECT-TYPE
+    SYNTAX      INTEGER {"hz8000"(1),"hz16000"(2),"hz32000"(3),"hz44100"(4),"hz48000"(5)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Sample Rate"
+    ::= { iplink200nStreamConfigEntry 13 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.13.ID
+
+iplink200nStreamConfigSettingTxTtl OBJECT-TYPE
+    SYNTAX      Integer32(1..255)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Tx Stream TTL"
+    ::= { iplink200nStreamConfigEntry 14 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.14.ID
+
+iplink200nStreamConfigSettingRtpMulticastInterface OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Stream Multicast Interface"
+    ::= { iplink200nStreamConfigEntry 15 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.15.ID
+
+iplink200nStreamConfigSettingStreamMode OBJECT-TYPE
+    SYNTAX      INTEGER {"stereo"(1),"mono l"(2),"mono r"(3)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Mode"
+    ::= { iplink200nStreamConfigEntry 16 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.16.ID
+
+iplink200nStreamConfigSettingStreamCodec OBJECT-TYPE
+    SYNTAX      INTEGER {"uncompressed"(0),"opus"(1),"aac-lc"(2),"aac-he"(3),"aac-hev2"(4),"aac-eld"(5),"xhe-aac"(6),"audio file"(7),"mp2"(14),"mp3"(15)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Codec"
+    ::= { iplink200nStreamConfigEntry 17 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.17.ID
+
+iplink200nStreamConfigSettingTxOpusBitRate OBJECT-TYPE
+    SYNTAX      INTEGER {"not-defined"(-1),"kb/s 16"(16000),"kb/s 24"(24000),"kb/s 32"(32000),"kb/s 40"(40000),"kb/s 48"(48000),"kb/s 56"(56000),"kb/s 64"(64000),"kb/s 80"(80000),"kb/s 96"(96000),"kb/s 112"(112000),"kb/s 128"(128000),"kb/s 160"(160000),"kb/s 192"(192000),"kb/s 224"(224000),"kb/s 256"(256000),"kb/s 280"(280000),"kb/s 320"(320000),"kb/s 384"(384000)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream BitRate when using opus codec"
+    ::= { iplink200nStreamConfigEntry 18 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.18.ID
+
+iplink200nStreamConfigSettingTxAacBitRate OBJECT-TYPE
+    SYNTAX      INTEGER {"not-defined"(-1),"none"(0),"kb/s 6"(6000),"kb/s 8"(8000),"kb/s 12"(12000),"kb/s 14"(14000),"kb/s 16"(16000),"kb/s 24"(24000),"kb/s 30"(30000),"kb/s 32"(32000),"kb/s 40"(40000),"kb/s 48"(48000),"kb/s 56"(56000),"kb/s 64"(64000),"kb/s 80"(80000),"kb/s 96"(96000),"kb/s 112"(112000),"kb/s 128"(128000),"kb/s 160"(160000),"kb/s 192"(192000),"kb/s 224"(224000),"kb/s 256"(256000),"kb/s 280"(280000),"kb/s 320"(320000),"kb/s 384"(384000)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream BitRate when using AAC codec"
+    ::= { iplink200nStreamConfigEntry 19 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.19.ID
+
+iplink200nStreamConfigSettingChannelId OBJECT-TYPE
+    SYNTAX      Integer32(1..64)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Channel ID"
+    ::= { iplink200nStreamConfigEntry 20 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.20.ID
+
+iplink200nStreamConfigSettingRxBuffer OBJECT-TYPE
+    SYNTAX      Integer32(1..5200)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Rx Stream buffer size"
+    ::= { iplink200nStreamConfigEntry 21 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.21.ID
+
+iplink200nStreamConfigSettingTxSrtListeningPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "SRT Stream Listening Port"
+    ::= { iplink200nStreamConfigEntry 22 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.22.ID
+
+iplink200nStreamConfigSettingTxRtpUnicastDestinationName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Unicast Stream Destination Name"
+    ::= { iplink200nStreamConfigEntry 23 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.23.ID
+
+iplink200nStreamConfigSettingTxRtpUnicastDestinationIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Unicast Stream Destination IP"
+    ::= { iplink200nStreamConfigEntry 24 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.24.ID
+
+iplink200nStreamConfigSettingTxRtpUnicastDestinationPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Unicast Stream Destination Port"
+    ::= { iplink200nStreamConfigEntry 25 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.25.ID
+
+iplink200nStreamConfigSettingTxRtpUnicastDestinationDelay OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Unicast Stream Destination Delay. Time in msec"
+    ::= { iplink200nStreamConfigEntry 26 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.26.ID
+
+iplink200nStreamConfigSettingsIcecastMountPoint OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast Mount Point"
+    ::= { iplink200nStreamConfigEntry 27 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.27.ID
+
+iplink200nStreamConfigSettingsIcecastIpAddress OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast source or destination IP address or Domain name"
+    ::= { iplink200nStreamConfigEntry 28 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.28.ID
+
+iplink200nStreamConfigSettingsIcecastPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast source or destination port number"
+    ::= { iplink200nStreamConfigEntry 29 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.29.ID
+
+iplink200nStreamConfigSettingsIcecastUser OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast User"
+    ::= { iplink200nStreamConfigEntry 30 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.30.ID
+
+iplink200nStreamConfigSettingsIcecastPassword OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast Password"
+    ::= { iplink200nStreamConfigEntry 31 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.31.ID
+
+iplink200nStreamConfigSettingsIcecastUrl OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast URL"
+    ::= { iplink200nStreamConfigEntry 32 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.32.ID
+
+iplink200nStreamConfigSettingsIcecastGenre OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast Genre"
+    ::= { iplink200nStreamConfigEntry 33 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.33.ID
+
+iplink200nStreamConfigSettingsIcecastStationName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast Station Name"
+    ::= { iplink200nStreamConfigEntry 34 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.34.ID
+
+iplink200nStreamConfigSettingsIcecastSongTitle OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast Song Title"
+    ::= { iplink200nStreamConfigEntry 35 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.35.ID
+
+iplink200nStreamConfigSettingsIcecastBuffer OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast Buffer"
+    ::= { iplink200nStreamConfigEntry 36 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.36.ID
+
+iplink200nStreamConfigSettingsIcecastDynamicMode OBJECT-TYPE
+    SYNTAX      INTEGER {"not supported"(-1),"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast Dynamic Mode"
+    ::= { iplink200nStreamConfigEntry 37 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.37.ID
+
+iplink200nStreamConfigSettingsIcecastEnableMetadata OBJECT-TYPE
+    SYNTAX      INTEGER {"not supported"(-1),"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Settings Icecast Enable Metadata"
+    ::= { iplink200nStreamConfigEntry 38 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.38.ID
+
+iplink200nStreamConfigAdvancedTxRtpSourcePort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Stream Source Port"
+    ::= { iplink200nStreamConfigEntry 39 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.39.ID
+
+iplink200nStreamConfigAdvancedRtpFecPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Stream FEC Port"
+    ::= { iplink200nStreamConfigEntry 40 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.40.ID
+
+iplink200nStreamConfigAdvancedRxRtpSourceIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "RTP Rx Stream Source IP"
+    ::= { iplink200nStreamConfigEntry 41 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.41.ID
+
+iplink200nStreamConfigAdvancedRxRtpSourcePort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "RTP Rx Stream Source Port"
+    ::= { iplink200nStreamConfigEntry 42 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.42.ID
+
+iplink200nStreamConfigAdvancedTxOpusSignalType OBJECT-TYPE
+    SYNTAX      INTEGER {"not-defined"(-1),"music plus speech"(-1000),"music"(3001),"speech"(3002)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Tx Opus Stream Signal Type"
+    ::= { iplink200nStreamConfigEntry 43 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.43.ID
+
+iplink200nStreamConfigAdvancedTxOpusBitrateMode OBJECT-TYPE
+    SYNTAX      INTEGER {"not-defined"(-1),"cbr"(0),"vbr"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Tx Opus Stream BitRate Mode"
+    ::= { iplink200nStreamConfigEntry 44 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.44.ID
+
+iplink200nStreamConfigAdvancedTxAacTransportFmt OBJECT-TYPE
+    SYNTAX      INTEGER {"adts-rfc3640"(0),"raw-rfc3640"(1),"loas-mpeg4"(2),"adts-mpeg2"(3),"not-defined"(4)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Tx AAC Transport Format"
+    ::= { iplink200nStreamConfigEntry 45 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.45.ID
+
+iplink200nStreamConfigAdvancedRxAacTransportFmt OBJECT-TYPE
+    SYNTAX      INTEGER {"adts-rfc3640"(0),"raw-rfc3640"(1),"loas-mpeg4"(2),"adts-mpeg2"(3),"not-defined"(4)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Rx AAC Transport Format"
+    ::= { iplink200nStreamConfigEntry 46 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.46.ID
+
+iplink200nStreamConfigAdvancedPayloadType OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Payload Type"
+    ::= { iplink200nStreamConfigEntry 47 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.47.ID
+
+iplink200nStreamConfigAdvancedAacNumberOfFrames OBJECT-TYPE
+    SYNTAX      INTEGER {"frames: 1"(1),"frames: 2"(2),"frames: 3"(3),"frames: 4"(4),"frames: 5"(5),"frames: 6"(6),"frames: 7"(7)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Number Of Frames for AAC Stream"
+    ::= { iplink200nStreamConfigEntry 48 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.48.ID
+
+iplink200nStreamConfigAdvancedSrtPassphrase OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "SRT Stream Passphrase"
+    ::= { iplink200nStreamConfigEntry 49 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.49.ID
+
+iplink200nStreamConfigAdvancedRxSrtRtt OBJECT-TYPE
+    SYNTAX      Integer32(20..1000)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "SRT Stream RTT"
+    ::= { iplink200nStreamConfigEntry 50 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.50.ID
+
+iplink200nStreamConfigAdvancedRxSrtPacketLossRate OBJECT-TYPE
+    SYNTAX      INTEGER {"not-defined"(-1),"loss rate: <0.5%"(4),"loss rate: 0.5% - 1%"(6),"loss rate: 1% - 2.5%"(8),"loss rate: 2.5% - 5%"(10),"loss rate: 5% - 8%"(14),"loss rate: 8% - 10%"(16),"loss rate: > 10%"(20)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "SRT Rx Stream Packet Loss Rate"
+    ::= { iplink200nStreamConfigEntry 51 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.51.ID
+
+iplink200nStreamConfigAdvancedRxSrtRttMultiplier OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Rx SRT Stream RTT Multiplier"
+    ::= { iplink200nStreamConfigEntry 52 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.52.ID
+
+iplink200nStreamConfigAdvancedRxSrtLatency OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Rx SRT Stream Latency"
+    ::= { iplink200nStreamConfigEntry 53 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.53.ID
+
+iplink200nStreamConfigAdvancedPcmInterval OBJECT-TYPE
+    SYNTAX      INTEGER {"default"(0),"ms 2"(2),"ms 3"(3),"ms 4"(4),"ms 5"(5),"ms 10"(10),"ms 20"(11),"not-defined"(17)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream PCM Interval"
+    ::= { iplink200nStreamConfigEntry 54 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.54.ID
+
+iplink200nStreamConfigAdvancedPcmWidth OBJECT-TYPE
+    SYNTAX      INTEGER {"bits 16"(0),"bits 24"(1), "not-defined"(5)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream PCM Width"
+    ::= { iplink200nStreamConfigEntry 55 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.55.ID
+
+iplink200nStreamConfigAdvancedRtpTxFec OBJECT-TYPE
+    SYNTAX      INTEGER {"no fec"(1),"fec 25% overhead"(5),"fec 50% overhead"(2),"fec 67% overhead"(3),"fec 100% overhead"(4),"not-defined"(6)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Stream FEC"
+    ::= { iplink200nStreamConfigEntry 56 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.56.ID
+
+iplink200nStreamConfigAdvancedTxPriority OBJECT-TYPE
+    SYNTAX      INTEGER {"low"(1),"medium"(2),"high"(3),"custom"(4),"not-defined"(5)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Tx Stream Priority"
+    ::= { iplink200nStreamConfigEntry 57 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.57.ID
+
+iplink200nStreamConfigAdvancedTxIpTos OBJECT-TYPE
+    SYNTAX      Integer32(0..255)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Tx Stream IP TOS"
+    ::= { iplink200nStreamConfigEntry 58 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.58.ID
+
+iplink200nStreamConfigAdvancedTxSrtEncryptionType OBJECT-TYPE
+    SYNTAX      INTEGER {"no encryption"(0),"aes-128"(16),"aes-192"(24),"aes-256"(32)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Tx SRT Stream Encryption State"
+    ::= { iplink200nStreamConfigEntry 59 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.59.ID
+
+iplink200nStreamConfigAdvancedRxLossThreshold OBJECT-TYPE
+    SYNTAX      Integer32(0..100)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Rx Stream Loss Thrshold"
+    ::= { iplink200nStreamConfigEntry 60 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.60.ID
+
+iplink200nStreamConfigAdvancedRxLossAveragingType OBJECT-TYPE
+    SYNTAX      INTEGER {"very slow"(1),"slow"(3),"moderate"(8),"aggressive"(20),"very aggressive"(40)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Rx Stream Loss Averaging Type"
+    ::= { iplink200nStreamConfigEntry 61 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.61.ID
+
+iplink200nStreamConfigAdvancedRxOnOffAutoConfigure OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Rx Stream On/Off Auto Configure"
+    ::= { iplink200nStreamConfigEntry 62 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.62.ID
+
+iplink200nStreamConfigAdvancedTxOnOffDisableOnNoActivity OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Tx Stream On/Off Disable On No Activity"
+    ::= { iplink200nStreamConfigEntry 63 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.63.ID
+
+iplink200nStreamConfigAdvancedRxOnOffSourceAddrFilter OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Tx Stream On/Off Source Filter"
+    ::= { iplink200nStreamConfigEntry 64 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.64.ID
+
+iplink200nStreamConfigAdvancedRxBufferDelay OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Rx Stream Buffer Delay"
+    ::= { iplink200nStreamConfigEntry 65 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.65.ID
+
+iplink200nStreamConfigAdvancedRxSourceSpecificMulticast OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Rx Stream Source Specific Multicast"
+    ::= { iplink200nStreamConfigEntry 66 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.66.ID
+
+iplink200nStreamConfigAdvancedRxSourceMulticastSource OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Rx Stream Source Multicast"
+    ::= { iplink200nStreamConfigEntry 67 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.67.ID
+
+iplink200nStreamConfigAdvancedAes67Streams OBJECT-TYPE
+    SYNTAX      INTEGER {"no"(0),"yes"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Is Stream aes67 or not"
+    ::= { iplink200nStreamConfigEntry 68 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.68.ID
+
+iplink200nStreamConfigAdvancedEnableContacts OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Enable Contacts"
+    ::= { iplink200nStreamConfigEntry 69 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.69.ID
+
+iplink200nStreamConfigAdvancedContact1 OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Contact 1"
+    ::= { iplink200nStreamConfigEntry 70 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.70.ID
+
+iplink200nStreamConfigAdvancedContact2 OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Contact 2"
+    ::= { iplink200nStreamConfigEntry 71 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.71.ID
+
+iplink200nStreamConfigAdvancedContact3 OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Contact 3"
+    ::= { iplink200nStreamConfigEntry 72 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.72.ID
+
+iplink200nStreamConfigAdvancedContact4 OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Contact 4"
+    ::= { iplink200nStreamConfigEntry 73 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.73.ID
+
+iplink200nStreamConfigAdvancedContact5 OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Contact 5"
+    ::= { iplink200nStreamConfigEntry 74 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.74.ID
+
+iplink200nStreamConfigAdvancedContact6 OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Contact 6"
+    ::= { iplink200nStreamConfigEntry 75 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.75.ID
+
+iplink200nStreamConfigAdvancedContact7 OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Contact 7"
+    ::= { iplink200nStreamConfigEntry 76 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.76.ID
+
+iplink200nStreamConfigAdvancedContact8 OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream Contact 8"
+    ::= { iplink200nStreamConfigEntry 77 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.77.ID
+
+iplink200nStreamConfigSynchrocastUseGpsTimestamp OBJECT-TYPE
+    SYNTAX      INTEGER {"Unsupported"(-1),"no"(0),"yes"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Use GPS Timestamp for Tx stream"
+    ::= { iplink200nStreamConfigEntry 78 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.78.ID
+
+iplink200nStreamConfigIpDataIpConnectType OBJECT-TYPE
+    SYNTAX      INTEGER {"Unsupported"(-1),"Disabled"(0),"UDP"(1),"IP"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Type"
+    ::= { iplink200nStreamConfigEntry 79 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.79.ID
+
+iplink200nStreamConfigIpDataIpConnectRxSrcIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Source IP"
+    ::= { iplink200nStreamConfigEntry 80 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.80.ID
+
+iplink200nStreamConfigIpDataIpConnectRxDstIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Destination IP"
+    ::= { iplink200nStreamConfigEntry 81 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.81.ID
+
+iplink200nStreamConfigIpDataIpConnectRxRxForwardingIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Rx Forwarding IP"
+    ::= { iplink200nStreamConfigEntry 82 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.82.ID
+
+iplink200nStreamConfigIpDataIpConnectRxInterfaceName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Rx Interface Name"
+    ::= { iplink200nStreamConfigEntry 83 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.83.ID
+
+iplink200nStreamConfigIpDataIpConnectRxDstPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Rx Destination Port"
+    ::= { iplink200nStreamConfigEntry 84 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.84.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimarySrcIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Tx Primary Source IP"
+    ::= { iplink200nStreamConfigEntry 85 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.85.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimarySrcMask OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Tx Primary Source Mask"
+    ::= { iplink200nStreamConfigEntry 86 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.86.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimaryDstIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Tx Backup Source IP"
+    ::= { iplink200nStreamConfigEntry 87 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.87.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimaryDstMask OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Tx Backup Source Mask"
+    ::= { iplink200nStreamConfigEntry 88 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.88.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimaryInterfaceName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Tx Primary Interface Name"
+    ::= { iplink200nStreamConfigEntry 89 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.89.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgPrimaryEnableProxyArp OBJECT-TYPE
+    SYNTAX      INTEGER {"Unsupported"(-1),"Disabled"(0),"Enable"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data  Tx primary Enable Proxy Arp"
+    ::= { iplink200nStreamConfigEntry 90 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.90.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupSrcIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Tx Backup Source IP"
+    ::= { iplink200nStreamConfigEntry 91 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.91.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupSrcMask OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Tx Backup Source Mask"
+    ::= { iplink200nStreamConfigEntry 92 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.92.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupDstIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Tx Backup Source IP"
+    ::= { iplink200nStreamConfigEntry 93 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.93.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupDstMask OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Ip Data Tx Backup Source Mask"
+    ::= { iplink200nStreamConfigEntry 94 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.94.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupInterfaceName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Tx Backup Interface Name"
+    ::= { iplink200nStreamConfigEntry 95 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.95.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgBackupEnableProxyArp OBJECT-TYPE
+    SYNTAX      INTEGER {"Unsupported"(-1),"Disabled"(0),"Enable"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Tx Backup Enable Proxy Arp"
+    ::= { iplink200nStreamConfigEntry 96 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.96.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgEnableBackupSrc OBJECT-TYPE
+    SYNTAX      INTEGER {"Unsupported"(-1),"Disabled"(0),"Enable"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Tx Enable Backup Source"
+    ::= { iplink200nStreamConfigEntry 97 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.97.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgEnableReversion OBJECT-TYPE
+    SYNTAX      INTEGER {"Unsupported"(-1),"Disabled"(0),"Enable"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Tx Enable Reversion"
+    ::= { iplink200nStreamConfigEntry 98 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.98.ID
+
+iplink200nStreamConfigIpDataIpConnectTxBasicCfgCurrSrc OBJECT-TYPE
+    SYNTAX      INTEGER {"Unsupported"(-1),"Primary"(0),"Backup"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Tx Current Source"
+    ::= { iplink200nStreamConfigEntry 99 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.99.ID
+
+iplink200nStreamConfigIpDataIpConnectTxAlarmCfgEnableAlarm OBJECT-TYPE
+    SYNTAX      INTEGER {"Unsupported"(-1),"Disabled"(0),"Enable"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Tx Enable Inactivity Alarm"
+    ::= { iplink200nStreamConfigEntry 100 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.100.ID
+
+iplink200nStreamConfigIpDataIpConnectTxAlarmCfgDisableAlarmOnIpDataFailure OBJECT-TYPE
+    SYNTAX      INTEGER {"Unsupported"(-1),"Disabled"(0),"Enable"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Tx Disable Tx on IP Data Failure"
+    ::= { iplink200nStreamConfigEntry 101 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.101.ID
+
+iplink200nStreamConfigIpDataIpConnectTxAlarmCfgAlarmSetTimer OBJECT-TYPE
+    SYNTAX      Integer32(0..256)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Rx Destination Port"
+    ::= { iplink200nStreamConfigEntry 102 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.102.ID
+
+iplink200nStreamConfigIpDataIpConnectTxAlarmCfgAlarmClearTimer OBJECT-TYPE
+    SYNTAX      Integer32(0..256)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "IP Data Rx Destination Port"
+    ::= { iplink200nStreamConfigEntry 103 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.103.ID
+
+iplink200nStreamConfigAdvancedMicroMPXVersion OBJECT-TYPE
+    SYNTAX      INTEGER {"ver 1"(1),"ver 2"(2),"ver 3"(3),"ver 4"(4)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Micro MPX Version"
+    ::= { iplink200nStreamConfigEntry 104 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.104.ID
+
+iplink200nStreamConfigAdvancedMicroMPXBitrate OBJECT-TYPE
+    SYNTAX      INTEGER {"320"(320),"576"(576)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Micro MPX Bitrate"
+    ::= { iplink200nStreamConfigEntry 105 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.105.ID
+
+iplink200nStreamConfigAdvancedEnabledMicroMPXMetadata OBJECT-TYPE
+    SYNTAX      INTEGER {"Off"(0),"On"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Enable Micro MPX Metadata"
+    ::= { iplink200nStreamConfigEntry 106 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.106.ID
+
+iplink200nStreamConfigAdvancedSigMode OBJECT-TYPE
+    SYNTAX      INTEGER {"Static"(0),"Dynamic Initiator"(1),"Dynamic Responder"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Sig Mode"
+    ::= { iplink200nStreamConfigEntry 107 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.107.ID
+
+iplink200nStreamConfigAdvancedRemoteSigPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Remote Sig Port"
+    ::= { iplink200nStreamConfigEntry 108 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.108.ID
+
+iplink200nStreamConfigDynamicRmtChanNum OBJECT-TYPE
+    SYNTAX      INTEGER {"1"(1),"2"(2),"Loop channel 1"(3),"Loop channel 2"(4)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Dynamic Rmt Chan Num"
+    ::= { iplink200nStreamConfigEntry 109 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.109.ID
+
+iplink200nStreamConfigDynamicRmtStreamRole OBJECT-TYPE
+    SYNTAX      INTEGER {"Primary"(0),"Secondary"(1),"Backup"(2),"Network Only"(3)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Dynamic Rmt Stream Role"
+    ::= { iplink200nStreamConfigEntry 110 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.110.ID
+
+iplink200nStreamConfigDynamicRmtBufferLength OBJECT-TYPE
+    SYNTAX      Integer32(0..512)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Dynamic Rmt Buffer Length"
+    ::= { iplink200nStreamConfigEntry 111 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.111.ID
+
+iplink200nStreamConfigDynamicRmtFEC OBJECT-TYPE
+    SYNTAX      INTEGER {"No FEC"(1),"FEC 25% Overhead"(5),"FEC 50% Overhead"(2),"FEC 67% Overhead"(3),"FEC 100% Overhead"(4)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Dynamic Rmt FEC"
+    ::= { iplink200nStreamConfigEntry 112 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.112.ID
+
+iplink200nStreamConfigDynamicRmtTimeDelay OBJECT-TYPE
+    SYNTAX      Integer32(0..3000)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Dynamic Rmt Time Delay"
+    ::= { iplink200nStreamConfigEntry 113 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.113.ID
+
+iplink200nStreamConfigDynamicRmtInterface OBJECT-TYPE
+    SYNTAX      INTEGER {"WAN 1"(1),"WAN 2"(2), "MGMT"(3)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Dynamic Rmt Interface"
+    ::= { iplink200nStreamConfigEntry 114 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.114.ID
+
+iplink200nStreamConfigDynamicRmtUseGPS OBJECT-TYPE
+    SYNTAX      INTEGER {"Off"(0),"On"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Dynamic Rmt Use GPS"
+    ::= { iplink200nStreamConfigEntry 115 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.115.ID
+
+iplink200nStreamConfigDynamicRmtBitRate OBJECT-TYPE
+    SYNTAX      INTEGER {"not-defined"(-1),"none"(0),"kb/s 6"(6000),"kb/s 8"(8000),"kb/s 12"(12000),"kb/s 14"(14000),"kb/s 16"(16000),"kb/s 24"(24000),"kb/s 30"(30000),"kb/s 32"(32000),"kb/s 40"(40000),"kb/s 48"(48000),"kb/s 56"(56000),"kb/s 64"(64000),"kb/s 80"(80000),"kb/s 96"(96000),"kb/s 112"(112000),"kb/s 128"(128000),"kb/s 160"(160000),"kb/s 192"(192000),"kb/s 224"(224000),"kb/s 256"(256000),"kb/s 280"(280000),"kb/s 320"(320000),"kb/s 384"(384000)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Dynamic Rmt BitRate"
+    ::= { iplink200nStreamConfigEntry 116 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.116.ID
+
+iplink200nStreamConfigAuthId OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Auth Id"
+    ::= { iplink200nStreamConfigEntry 117 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.117.ID
+
+iplink200nStreamConfigRowStatus OBJECT-TYPE
+    SYNTAX      RowStatus
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION "Indicates the current status of this row in the table."
+    ::= { iplink200nStreamConfigEntry 118 }                     -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.1.1.118.ID
+
+--------------------------------- Tx Stream Destinations config ---------------------------------
+
+iplink200nStreamDestConfigTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF Iplink200nStreamDestConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "This table holds configuration for each of the Tx stream's destinations"
+    ::= { iplink200nStreamTables 2 }                            -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.2
+
+iplink200nStreamDestConfigEntry OBJECT-TYPE
+    SYNTAX      Iplink200nStreamDestConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A row in the Iplink200n Stream destination table"
+    INDEX { iplink200nStreamDestConfigSettingId }
+    ::= { iplink200nStreamDestConfigTable 1 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.2.1
+
+Iplink200nStreamDestConfigEntry ::= SEQUENCE {
+                    iplink200nStreamDestConfigSettingId                                     Integer32,
+                    iplink200nStreamDestConfigSettingTxSrtListeningPort                     Integer32,
+                    iplink200nStreamDestConfigSettingTxRtpUnicastDestinationName            DisplayString,
+                    iplink200nStreamDestConfigSettingTxRtpUnicastDestinationIp              IpAddress,
+                    iplink200nStreamDestConfigSettingTxRtpUnicastDestinationPort            Integer32,
+                    iplink200nStreamDestConfigSettingTxRtpMulticastDestinationInterfaceIp   IpAddress,
+                    iplink200nStreamDestConfigSettingTxRtpUnicastDestinationDelay           Integer32,
+                    iplink200nStreamDestConfigSettingTxRmtSigPort                           Integer32,
+                    iplink200nstreamDestConfigSettingTxEnabled                              INTEGER,
+                    }
+
+iplink200nStreamDestConfigSettingId OBJECT-TYPE
+    SYNTAX      Integer32(1..64)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Tx Stream ID"
+    ::= { iplink200nStreamDestConfigEntry 1 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.2.1.1.ID
+
+iplink200nStreamDestConfigSettingTxSrtListeningPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "SRT Tx Stream Listening Port"
+    ::= { iplink200nStreamDestConfigEntry 2 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.2.1.2.ID
+
+iplink200nStreamDestConfigSettingTxRtpUnicastDestinationName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Unicast Stream Destination Name"
+    ::= { iplink200nStreamDestConfigEntry 3 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.2.1.3.ID
+
+iplink200nStreamDestConfigSettingTxRtpUnicastDestinationIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Unicast Stream Destination IP"
+    ::= { iplink200nStreamDestConfigEntry 4 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.2.1.4.ID
+
+iplink200nStreamDestConfigSettingTxRtpUnicastDestinationPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Unicast Stream Destination Port"
+    ::= { iplink200nStreamDestConfigEntry 5 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.2.1.5.ID
+
+iplink200nStreamDestConfigSettingTxRtpMulticastDestinationInterfaceIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Multicast Stream Destination Interface IP"
+    ::= { iplink200nStreamDestConfigEntry 6 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.2.1.6.ID
+
+iplink200nStreamDestConfigSettingTxRtpUnicastDestinationDelay OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Unicast Stream Destination Delay in msec"
+    ::= { iplink200nStreamDestConfigEntry 7 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.2.1.7.ID
+
+iplink200nStreamDestConfigSettingTxRmtSigPort OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "RTP Tx Unicast Stream Remote Sig Port"
+    ::= { iplink200nStreamDestConfigEntry 8 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.2.1.8.ID
+
+iplink200nstreamDestConfigSettingTxEnabled OBJECT-TYPE
+    SYNTAX      INTEGER {"disabled"(0),"enabled"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Enable TX Stream destination"
+    ::= { iplink200nStreamDestConfigEntry 9 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.2.1.9.ID
+
+--------------------------------- Stream status ---------------------------------
+
+iplink200nStreamStatusTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF Iplink200nStreamStatusEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "This table holds status's for each stream"
+    ::= { iplink200nStreamTables 3 }                            -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3
+
+iplink200nStreamStatusEntry OBJECT-TYPE
+    SYNTAX      Iplink200nStreamStatusEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A row in the Iplink200n Stream table"
+    INDEX { iplink200nStreamStatusSettingsId }
+    ::= { iplink200nStreamStatusTable 1 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1
+
+Iplink200nStreamStatusEntry ::= SEQUENCE {
+                    iplink200nStreamStatusSettingsId                  Integer32,
+                    iplink200nStreamStatusConnectionState             INTEGER,
+                    iplink200nStreamStatusStreamUpTime                DisplayString,
+                    iplink200nStreamStatusCreationDate                DisplayString,
+                    iplink200nStreamStatusRtpState                    INTEGER,
+                    iplink200nStreamStatusStreamRate                  DisplayString,
+                    iplink200nStreamStatusLastModified                DisplayString,
+                    iplink200nStreamStatusTxPacketsSent               Integer32,
+                    iplink200nStreamStatusRxPacketsReceived           Integer32,
+                    iplink200nStreamStatusRxStreamPacketsLoss         Integer32,
+                    iplink200nStreamStatusRxPacketsRecovered          Integer32,
+                    iplink200nStreamStatusRxNetPacketLoss             Integer32,
+                    iplink200nStreamStatusTxSendError                 Integer32,
+                    iplink200nStreamStatusRxPacketsEarly              Integer32,
+                    iplink200nStreamStatusRxPacketsLate               Integer32,
+                    iplink200nStreamStatusRxQueueLength               Integer32,
+                    iplink200nStreamStatusRxBufferResets              Integer32,
+                    iplink200nStreamStatusRxPacketsLossAfterRecovery  DisplayString,
+                    iplink200nStreamStatusRxPacketsLossBeforeRecovery DisplayString,
+                    iplink200nStreamStatusSrtReconnections            Integer32,
+                    iplink200nStreamStatusSrtEncryptionStatus         INTEGER,
+                    iplink200nStreamStatusSrtLostPackets              Integer32,
+                    iplink200nStreamStatusSrtSkippedPackets           Integer32,
+                    iplink200nStreamStatusSrtRoundTripTime            Integer32,
+                    iplink200nStreamStatusIcecastInvalidPackets       Integer32,
+                    iplink200nStreamStatusIcecastReconections         Integer32,
+                    iplink200nStreamStatusIcecastDataState            INTEGER,
+                    iplink200nStreamStatusIcecastErrorState           INTEGER,
+                    iplink200nStreamStatusReset                       Integer32,
+                    }
+
+iplink200nStreamStatusSettingsId OBJECT-TYPE
+    SYNTAX      Integer32(1..64)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Stream ID"
+    ::= { iplink200nStreamStatusEntry 1 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.1.ID
+
+iplink200nStreamStatusConnectionState OBJECT-TYPE
+    SYNTAX      INTEGER {"out of service/disconnected"(0),"in service/connected"(1)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Stream Connection State"
+    ::= { iplink200nStreamStatusEntry 2 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.2.ID
+
+iplink200nStreamStatusStreamUpTime OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Stream UpTime"
+    ::= { iplink200nStreamStatusEntry 3 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.3.ID
+
+iplink200nStreamStatusCreationDate OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Stream Creation Date"
+    ::= { iplink200nStreamStatusEntry 4 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.4.ID
+
+iplink200nStreamStatusRtpState OBJECT-TYPE
+    SYNTAX      INTEGER {"not in use"(0),"up"(1),"down tx no route"(2),"down tx wan"(3),"down rx packet loss"(4),"down remote indication"(5),"down no channel activity"(6),"down aes unlock"(7),"down rx percentage loss"(8),"tx send error"(9),"down rx queue is full"(10),"invalid configuration"(11),"rx packet loss threshhold"(12),"srt listening"(13)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Stream State"
+    ::= { iplink200nStreamStatusEntry 5 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.5.ID
+
+iplink200nStreamStatusStreamRate OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Stream Rate"
+    ::= { iplink200nStreamStatusEntry 6 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.6.ID
+
+iplink200nStreamStatusLastModified OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Stream Last modified date"
+    ::= { iplink200nStreamStatusEntry 7 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.7.ID
+
+iplink200nStreamStatusTxPacketsSent OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Tx Stream Packets Sent"
+    ::= { iplink200nStreamStatusEntry 8 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.8.ID
+
+iplink200nStreamStatusRxPacketsReceived OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Rx Stream Packets Received"
+    ::= { iplink200nStreamStatusEntry 9 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.9.ID
+
+iplink200nStreamStatusRxStreamPacketsLoss OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Rx Stream Packets Loss"
+    ::= { iplink200nStreamStatusEntry 10 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.10.ID
+
+iplink200nStreamStatusRxPacketsRecovered OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Rx Stream Packets Recovered"
+    ::= { iplink200nStreamStatusEntry 11 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.11.ID
+
+iplink200nStreamStatusRxNetPacketLoss OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Rx Stream Net Packet Loss"
+    ::= { iplink200nStreamStatusEntry 12 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.12.ID
+
+iplink200nStreamStatusTxSendError OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Tx Stream Send Error"
+    ::= { iplink200nStreamStatusEntry 13 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.13.ID
+
+iplink200nStreamStatusRxPacketsEarly OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Rx Stream Packets Early"
+    ::= { iplink200nStreamStatusEntry 14 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.14.ID
+
+iplink200nStreamStatusRxPacketsLate OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Rx Stream Packets Late"
+    ::= { iplink200nStreamStatusEntry 15 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.15.ID
+
+iplink200nStreamStatusRxQueueLength OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Rx Stream Queue Length"
+    ::= { iplink200nStreamStatusEntry 16 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.16.ID
+
+iplink200nStreamStatusRxBufferResets OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Rx Stream Buffer Resets"
+    ::= { iplink200nStreamStatusEntry 17 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.17.ID
+
+iplink200nStreamStatusRxPacketsLossAfterRecovery OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Rx Stream Packets Loss After Recovery"
+    ::= { iplink200nStreamStatusEntry 18 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.18.ID
+
+iplink200nStreamStatusRxPacketsLossBeforeRecovery OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Rx Stream Packets Loss Before Recovery"
+    ::= { iplink200nStreamStatusEntry 19 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.19.ID
+
+iplink200nStreamStatusSrtReconnections OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "SRT Stream Reconnections Count"
+    ::= { iplink200nStreamStatusEntry 20 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.20.ID
+
+iplink200nStreamStatusSrtEncryptionStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"unsecured"(0),"securing"(1),"secured"(2),"no secret"(3),"bad secret"(4)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "SRT Stream Encryption Status"
+    ::= { iplink200nStreamStatusEntry 21 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.21.ID
+
+iplink200nStreamStatusSrtLostPackets OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "SRT Stream Lost Packets"
+    ::= { iplink200nStreamStatusEntry 22 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.22.ID
+
+iplink200nStreamStatusSrtSkippedPackets OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "SRT Stream Skipped Packets"
+    ::= { iplink200nStreamStatusEntry 23 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.23.ID
+
+iplink200nStreamStatusSrtRoundTripTime OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "SRT Stream RTT"
+    ::= { iplink200nStreamStatusEntry 24 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.24.ID
+
+iplink200nStreamStatusIcecastInvalidPackets OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Icecast Stream recieved invalid packets"
+    ::= { iplink200nStreamStatusEntry 25 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.25.ID
+
+iplink200nStreamStatusIcecastReconections OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Icecast Stream reconnections"
+    ::= { iplink200nStreamStatusEntry 26 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.26.ID
+
+iplink200nStreamStatusIcecastDataState OBJECT-TYPE
+    SYNTAX      INTEGER {"idle"(0),"up"(1),"standby"(2),"queue full"(3),"no data"(4)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Icecast Stream data state"
+    ::= { iplink200nStreamStatusEntry 27 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.27.ID
+
+iplink200nStreamStatusIcecastErrorState OBJECT-TYPE
+    SYNTAX      INTEGER {"idle"(0),"no error"(1),"connection failed"(2),"auth failed"(3),"not licenced"(4)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Icecast Stream error state"
+    ::= { iplink200nStreamStatusEntry 28 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.28.ID
+
+iplink200nStreamStatusReset OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Reset Stream Stats"
+    ::= { iplink200nStreamStatusEntry 29 }                      -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.3.1.29.ID
+
+--------------------------------- Peer Status ---------------------------------
+
+iplink200nStreamPeerStatusTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF Iplink200nStreamPeerStatusEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "This table holds information about peer statistics for each stream"
+    ::= { iplink200nStreamTables 4 }                            -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4
+
+iplink200nStreamPeerStatusEntry OBJECT-TYPE
+    SYNTAX      Iplink200nStreamPeerStatusEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A row in the Iplink200n Stream table"
+    INDEX { iplink200nStreamPeerStatusId }
+    ::= { iplink200nStreamPeerStatusTable 1 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1
+
+Iplink200nStreamPeerStatusEntry ::= SEQUENCE {
+                    iplink200nStreamPeerStatusId                      Integer32,
+                    iplink200nStreamStatusPeerRtpState                INTEGER,
+                    iplink200nStreamStatusPeerPacketsLoss             Integer32,
+                    iplink200nStreamStatusPeerTxStreamPacketsLoss     Integer32,
+                    iplink200nStreamStatusPeerTxPacketsReceived       Integer32,
+                    iplink200nStreamStatusPeerStreamRate              DisplayString,
+                    iplink200nStreamStatusPeerTxPacketsLate           Integer32,
+                    iplink200nStreamStatusPeerRxPacketsSend           Integer32,
+                    iplink200nStreamStatusPeerTxPacketsEarly          Integer32,
+                    iplink200nStreamStatusPeerTxQueueLength           Integer32,
+                    iplink200nStreamStatusPeerRxSendError             Integer32,
+                    iplink200nStreamStatusPeerTxPacketsRecovered      Integer32,
+                    iplink200nStreamStatusPeerTxNetPacketLoss         Integer32,
+                    }
+
+iplink200nStreamPeerStatusId OBJECT-TYPE
+    SYNTAX      Integer32(1..64)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Stream ID"
+    ::= { iplink200nStreamPeerStatusEntry 1 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.ID
+
+iplink200nStreamStatusPeerRtpState OBJECT-TYPE
+    SYNTAX      INTEGER {"not in use"(0),"up"(1),"down tx no route"(2),"down tx wan"(3),"down rx packet loss"(4),"down remote indication"(5),"down no channel activity"(6),"down aes unlock"(7),"down rx percentage loss"(8),"tx send error"(9),"down rx queue is full"(10),"invalid configuration"(11),"rx packet loss threshhold"(12),"srt listening"(13)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Stream Rtp State"
+    ::= { iplink200nStreamPeerStatusEntry 2 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.2.ID
+
+iplink200nStreamStatusPeerPacketsLoss OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Stream Packets Loss"
+    ::= { iplink200nStreamPeerStatusEntry 3 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.3.ID
+
+iplink200nStreamStatusPeerTxStreamPacketsLoss OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Tx Stream Packets Loss"
+    ::= { iplink200nStreamPeerStatusEntry 4 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.4.ID
+
+iplink200nStreamStatusPeerTxPacketsReceived OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Tx Stream Packets Received"
+    ::= { iplink200nStreamPeerStatusEntry 5 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.5.ID
+
+iplink200nStreamStatusPeerStreamRate OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Tx Stream Rate"
+    ::= { iplink200nStreamPeerStatusEntry 6 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.6.ID
+
+iplink200nStreamStatusPeerTxPacketsLate OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Tx Stream Packets Late"
+    ::= { iplink200nStreamPeerStatusEntry 7 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.7.ID
+
+iplink200nStreamStatusPeerRxPacketsSend OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Tx Stream Packets Send"
+    ::= { iplink200nStreamPeerStatusEntry 8 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.8.ID
+
+iplink200nStreamStatusPeerTxPacketsEarly OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Tx Stream Packets Early"
+    ::= { iplink200nStreamPeerStatusEntry 9 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.9.ID
+
+iplink200nStreamStatusPeerTxQueueLength OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Tx Stream Queue Length"
+    ::= { iplink200nStreamPeerStatusEntry 10 }                  -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.10.ID
+
+iplink200nStreamStatusPeerRxSendError OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Rx Stream Send Error"
+    ::= { iplink200nStreamPeerStatusEntry 11 }                  -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.11.ID
+
+iplink200nStreamStatusPeerTxPacketsRecovered OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Tx Stream Packets Recovered"
+    ::= { iplink200nStreamPeerStatusEntry 12 }                  -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.12.ID
+
+iplink200nStreamStatusPeerTxNetPacketLoss OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Peer Tx Stream Net Packet Loss"
+    ::= { iplink200nStreamPeerStatusEntry 13 }                  -- 1.3.6.1.4.1.43768.3.2.9.1.2.1.4.1.13.ID
+
+END
+
+--------------------------------- INTRAPLEX-IPLINK200N-MIB-STREAMS.MIB ---------------------------------

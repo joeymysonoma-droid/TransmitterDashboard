@@ -65,6 +65,7 @@ class StlPoller:
                     continue
                 reading.name = device.name
                 reading.location = device.location
+                reading.station = device.station
                 reading.model = device.model
                 reading.related_tx_id = device.related_tx_id
         if self.alerts is not None:
@@ -120,6 +121,8 @@ class StlPoller:
             timeout=self.config.snmp_timeout_seconds,
             retries=self.config.snmp_retries,
         )
+        reading.station = device.station
+        reading.location = device.location
         self.history.maybe_save_stl(reading)
         if self.alerts is not None:
             self.alerts.on_stl_reading(
@@ -151,6 +154,7 @@ class StlPoller:
             name=device.name,
             model=device.model,
             location=device.location,
+            station=device.station,
             link_state="unknown",
             link_label="Waiting for first poll" if device.configured else "Not configured",
             error="Waiting for first poll" if device.configured else "Host IP not configured",

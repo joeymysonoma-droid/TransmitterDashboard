@@ -1,0 +1,668 @@
+
+--------------------------------- INTRAPLEX-IPLINK200N-MIB-CHANNELS.MIB ---------------------------------
+
+    INTRAPLEX-IPLINK200N-MIB-CHANNELS DEFINITIONS ::= BEGIN
+        IMPORTS
+            intraplexMibs, intraplexGeneric, iplink200n, iplink200nMainModule, iplink200nChannelModule, iplink200nStreamModule, iplink200nNetworkModule, iplink200nSystemModule, iplink200nRedundancyModule
+                FROM GATESAIR-SMI
+            OBJECT-GROUP, MODULE-COMPLIANCE
+                FROM SNMPv2-CONF
+            Counter32, OBJECT-TYPE, MODULE-IDENTITY, OBJECT-IDENTITY
+                FROM SNMPv2-SMI
+            DateAndTime, RowStatus, DisplayString
+                FROM SNMPv2-TC;
+
+        iplink200nBaseMibModule MODULE-IDENTITY
+            LAST-UPDATED "202410031500Z"        -- October 03, 2024 at 15:00 GMT
+            ORGANIZATION
+                "Gates Air, Inc."
+            CONTACT-INFO
+                "Gates Air, Inc.
+                5300 Kings Island Drive, Suite 101
+                Mason, Ohio,45040 USA
+                (513) 459-3400
+                "
+            DESCRIPTION
+                "Initial 200N channels mib file"
+            ::= { intraplexMibs 1 }
+
+--------------------------------- Channel Table ---------------------------------
+
+iplink200nChannelTables OBJECT-IDENTITY
+    STATUS      current
+    DESCRIPTION "Configurations that are common for all channels"
+    ::= { iplink200nChannelModule 1 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.1.1
+
+iplink200nChannelTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF IntraplexIplink200nChannelEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "This table holds configuration for each of the channels"
+    ::= { iplink200nChannelTables 1 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1
+
+iplink200nChannelEntry OBJECT-TYPE
+    SYNTAX      IntraplexIplink200nChannelEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A row in the channel table"
+    INDEX { iplink200nChannelSettingsId }
+    ::= { iplink200nChannelTable 1 }               -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1
+
+IntraplexIplink200nChannelEntry ::= SEQUENCE {
+                    iplink200nChannelSettingsId                                  Integer32,
+                    iplink200nChannelSettingsType                                INTEGER,
+                    iplink200nChannelSettingsDirection                           INTEGER,
+                    iplink200nChannelSettingsName                                DisplayString,
+                    iplink200nChannelInputNativeSourceType                       INTEGER,
+                    iplink200nChannelInputSampleRate                             INTEGER,
+                    iplink200nChannelInputLoopOutput                             INTEGER,
+                    iplink200nChannelInputTestTone                               INTEGER,
+                    iplink200nChannelInputSilenceThresh                          Integer32,
+                    iplink200nChannelInputSilenceThreshLevel                     Integer32,
+                    iplink200nChannelInputAudioMonitor                           INTEGER,
+                    iplink200nChannelInputAuxRate                                INTEGER,
+                    iplink200nChannelInputParserType                             INTEGER,
+                    iplink200nChannelOutputReversion                             INTEGER,
+                    iplink200nChannelOutputNativeSourceType                      INTEGER,
+                    iplink200nChannelOutputSourceSelection                       INTEGER,
+                    iplink200nChannelOutputPrimarySourceSampleRate               INTEGER,
+                    iplink200nChannelOutputPrimarySourceSourceStream             Integer32,
+                    iplink200nChannelOutputSecondarySourceSampleRate             INTEGER,
+                    iplink200nChannelOutputSecondarySourceSourceStream           Integer32,
+                    iplink200nChannelOutputBackupSourceSampleRate                INTEGER,
+                    iplink200nChannelOutputBackupSourceSourceStream              Integer32,
+                    iplink200nChannelOutputBackupSourceType                      INTEGER,
+                    iplink200nChannelOutputBackupSourceFilePath                  DisplayString,
+                    iplink200nChannelOutputPrimarySourceSwitchOut                Integer32,
+                    iplink200nChannelOutputPrimarySourceSwitchBack               Integer32,
+                    iplink200nChannelOutputSecondarySourceSwitchOut              Integer32,
+                    iplink200nChannelOutputSecondarySourceSwitchBack             Integer32,
+                    iplink200nChannelOutputSilenceThresh                         Integer32,
+                    iplink200nChannelOutputSilenceThreshLevel                    Integer32,
+                    iplink200nChannelOutputMute                                  INTEGER,
+                    iplink200nChannelOutputLoop                                  INTEGER,
+                    iplink200nChannelOutputAudioMonitor                          INTEGER,
+                    iplink200nChannelOutputAuxRate                               INTEGER,
+                    iplink200nChannelLevelsAes3OutputPrimarySource               DisplayString,
+                    iplink200nChannelLevelsAes3OutputSecondarySource             DisplayString,
+                    iplink200nChannelLevelsAes3OutputBackupSource                DisplayString,
+                    iplink200nChannelInputSynchrocastTimingReference            INTEGER,
+                    iplink200nChannelInputSynchrocastSelectedTimingReference    INTEGER,
+                    iplink200nChannelInputSynchrocastGpsLockStatus              INTEGER,
+                    iplink200nChannelInputSynchrocastPllLockFailed              INTEGER,
+                    iplink200nChannelInputSynchrocastInputTimingStatus          INTEGER,
+                    iplink200nChannelOutputSynchrocastSystemTimingReference     INTEGER,
+                    iplink200nChannelOutputSynchrocastSelectedTimingReference   INTEGER,
+                    iplink200nChannelOutputSynchrocastMode                      INTEGER,
+                    iplink200nChannelOutputSynchrocastClkRecoveryMode           INTEGER,
+                    iplink200nChannelOutputSynchrocastTargetDelay               DisplayString,
+                    iplink200nChannelOutputSynchrocastLastSuccessfulQDeley      Integer32,
+                    iplink200nChannelOutputSynchrocastFastAdjustEnabled         INTEGER,
+                    iplink200nChannelOutputSynchrocastExttargetDelayEnabled     INTEGER,
+                    iplink200nChannelOutputSynchrocastStatus                    INTEGER,
+                    iplink200nChannelOutputSynchrocastOutputTimingStatus        INTEGER,
+                    iplink200nChannelOutputSynchrocastCurrentDelay              DisplayString,
+                    iplink200nChannelOutputSynchrocastExtendedDelayState        INTEGER,
+                    iplink200nChannelAudioProcessingEnabled                     INTEGER,
+                    iplink200nChannelAudioProcessingSource                      INTEGER,
+                    iplink200nChannelAudioProcessingProfileName                 DisplayString,
+                    iplink200nChannelAudioProcessingPCM                         INTEGER,
+                    iplink200nChannelAudioProcessingStatus                      INTEGER,
+                    iplink200nChannelInputEnableUdpTransport                    INTEGER,
+                    iplink200nChannelInputUdpReceivePort                        Integer32,
+                    iplink200nChannelOutputEnableUdpTransport                   INTEGER,
+                    iplink200nChannelOutputUdpPrimaryDestIp                     IpAddress,
+                    iplink200nChannelOutputUdpPrimaryDestPort                   Integer32,
+                    iplink200nChannelOutputUdpSecondaryDestIp                   IpAddress,
+                    iplink200nChannelOutputUdpSecondaryDestPort                 Integer32,
+                    iplink200nChannelRowStatus                                  RowStatus,
+                    }
+
+iplink200nChannelSettingsId OBJECT-TYPE
+    SYNTAX      Integer32(1..32)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Settings ID"
+    ::= { iplink200nChannelEntry 1 }               -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.1.ID
+
+iplink200nChannelSettingsType OBJECT-TYPE
+    SYNTAX      INTEGER {"native"(4)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Settings Type"
+    ::= { iplink200nChannelEntry 2 }               -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.2.ID
+
+iplink200nChannelSettingsDirection OBJECT-TYPE
+    SYNTAX      INTEGER {"input"(0),"output"(1),"input/output"(2)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Settings Direction"
+    ::= { iplink200nChannelEntry 3 }               -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.3.ID
+
+iplink200nChannelSettingsName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Settings Name"
+    ::= { iplink200nChannelEntry 4 }               -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.4.ID
+
+iplink200nChannelInputNativeSourceType OBJECT-TYPE
+    SYNTAX      INTEGER {"digital"(1),"flexiva"(2),"invalid"(3)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Settings Type"
+    ::= { iplink200nChannelEntry 5 }               -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.5.ID
+
+iplink200nChannelInputSampleRate OBJECT-TYPE
+    SYNTAX      INTEGER {"sample_rate_32k"(3),"sample_rate_44p1k"(4),"sample_rate_48k"(5),"sample_rate_132k"(6),"sample_rate_162k"(7),"sample_rate_192k"(8)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Input Sample Rate"
+    ::= { iplink200nChannelEntry 6 }               -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.6.ID
+
+iplink200nChannelInputLoopOutput OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Input Loop Output"
+    ::= { iplink200nChannelEntry 7 }               -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.7.ID
+
+iplink200nChannelInputTestTone OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Input Test Tone"
+    ::= { iplink200nChannelEntry 8 }               -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.8.ID
+
+iplink200nChannelInputSilenceThresh OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Input Silence Threshold. In Seconds"
+    ::= { iplink200nChannelEntry 9 }               -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.9.ID
+
+iplink200nChannelInputSilenceThreshLevel OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Input Silence Threshold. In dBFS"
+    ::= { iplink200nChannelEntry 10 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.10.ID
+
+iplink200nChannelInputAudioMonitor OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Input Audio Monitor"
+    ::= { iplink200nChannelEntry 11 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.11.ID
+
+iplink200nChannelInputAuxRate OBJECT-TYPE
+    SYNTAX      INTEGER {"2400"(1),"4800"(2),"9600"(3),"19200"(4)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Input aux rate"
+    ::= { iplink200nChannelEntry 12 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.12.ID
+
+iplink200nChannelInputParserType OBJECT-TYPE
+    SYNTAX      INTEGER {"Plain Text"(0),"Audio Vault XML"(1),"Enco XML"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Input Parser Type"
+    ::= { iplink200nChannelEntry 13 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.13.ID
+
+iplink200nChannelOutputReversion OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Reversion"
+    ::= { iplink200nChannelEntry 14 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.14.ID
+
+iplink200nChannelOutputNativeSourceType OBJECT-TYPE
+    SYNTAX      INTEGER {"analog"(0),"aes"(1),"flexiva"(2),"mic"(3)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Native Source Type"
+    ::= { iplink200nChannelEntry 15 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.15.ID
+
+iplink200nChannelOutputSourceSelection OBJECT-TYPE
+    SYNTAX      INTEGER {"dynamic"(-1),"primary"(0),"secondary"(1),"backup"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Current source for output channel"
+    ::= { iplink200nChannelEntry 16 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.16.ID
+
+iplink200nChannelOutputPrimarySourceSampleRate OBJECT-TYPE
+    SYNTAX      INTEGER {"sample_rate_32k"(3),"sample_rate_44p1k"(4),"sample_rate_48k"(5),"sample_rate_132k"(6),"sample_rate_162k"(7),"sample_rate_192k"(8)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Sample rate of output channel primary source"
+    ::= { iplink200nChannelEntry 17 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.17.ID
+
+iplink200nChannelOutputPrimarySourceSourceStream OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream ID for the primary source of this channel"
+    ::= { iplink200nChannelEntry 18 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.18.ID
+
+iplink200nChannelOutputSecondarySourceSampleRate OBJECT-TYPE
+    SYNTAX      INTEGER {"sample_rate_32k"(3),"sample_rate_44p1k"(4),"sample_rate_48k"(5),"sample_rate_132k"(6),"sample_rate_162k"(7),"sample_rate_192k"(8)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Sample rate of output channel secondary source"
+    ::= { iplink200nChannelEntry 19 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.19.ID
+
+iplink200nChannelOutputSecondarySourceSourceStream OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream ID for the secondary source of this channel"
+    ::= { iplink200nChannelEntry 20 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.20.ID
+
+iplink200nChannelOutputBackupSourceSampleRate OBJECT-TYPE
+    SYNTAX      INTEGER {"sample_rate_32k"(3),"sample_rate_44p1k"(4),"sample_rate_48k"(5),"sample_rate_132k"(6),"sample_rate_162k"(7),"sample_rate_192k"(8)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Sample rate of output channel backup source"
+    ::= { iplink200nChannelEntry 21 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.21.ID
+
+iplink200nChannelOutputBackupSourceSourceStream OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream ID for the secondary source of this channel"
+    ::= { iplink200nChannelEntry 22 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.22.ID
+
+iplink200nChannelOutputBackupSourceType OBJECT-TYPE
+    SYNTAX      INTEGER {"none"(0),"stream"(1),"localFeed"(2),"audioFile"(3)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream ID for the backup source type"
+    ::= { iplink200nChannelEntry 23 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.23.ID
+
+iplink200nChannelOutputBackupSourceFilePath OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Stream ID for the backup source file path"
+    ::= { iplink200nChannelEntry 24 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.24.ID
+
+iplink200nChannelOutputPrimarySourceSwitchOut OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Time in seconds for primary source to be failed before switching to next source"
+    ::= { iplink200nChannelEntry 25 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.25.ID
+
+iplink200nChannelOutputPrimarySourceSwitchBack OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Time in seconds before reverting back to primary source"
+    ::= { iplink200nChannelEntry 26 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.26.ID
+
+iplink200nChannelOutputSecondarySourceSwitchOut OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Time in seconds for secondary source to be failed before switching to next source"
+    ::= { iplink200nChannelEntry 27 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.27.ID
+
+iplink200nChannelOutputSecondarySourceSwitchBack OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Time in seconds before reverting back to secondary source"
+    ::= { iplink200nChannelEntry 28 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.28.ID
+
+iplink200nChannelOutputSilenceThresh OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Silence Threshold. In Seconds"
+    ::= { iplink200nChannelEntry 29 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.29.ID
+
+iplink200nChannelOutputSilenceThreshLevel OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Silence Threshold. In dBFS"
+    ::= { iplink200nChannelEntry 30 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.30.ID
+
+iplink200nChannelOutputMute OBJECT-TYPE
+    SYNTAX      INTEGER {"unmute"(0),"mute"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Mute"
+    ::= { iplink200nChannelEntry 31 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.31.ID
+
+iplink200nChannelOutputLoop OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Loop"
+    ::= { iplink200nChannelEntry 32 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.32.ID
+
+iplink200nChannelOutputAudioMonitor OBJECT-TYPE
+    SYNTAX      INTEGER {"off"(0),"on"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Audio Monitor"
+    ::= { iplink200nChannelEntry 33 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.33.ID
+
+iplink200nChannelOutputAuxRate OBJECT-TYPE
+    SYNTAX      INTEGER {"2400"(1),"4800"(2),"9600"(3),"19200"(4)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output aux rate"
+    ::= { iplink200nChannelEntry 34 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.34.ID
+
+iplink200nChannelLevelsAes3OutputPrimarySource OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Levels Output Primary Source. Level in dBu"
+    ::= { iplink200nChannelEntry 35 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.35.ID
+
+iplink200nChannelLevelsAes3OutputSecondarySource OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Levels Output Secondary Source. Level in dBu"
+    ::= { iplink200nChannelEntry 36 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.36.ID
+
+iplink200nChannelLevelsAes3OutputBackupSource OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Levels Output Backup Source. Level in dBu"
+    ::= { iplink200nChannelEntry 37 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.37.ID
+
+iplink200nChannelInputSynchrocastTimingReference OBJECT-TYPE
+    SYNTAX      INTEGER {"LocalClock"(1),"GPS"(2),"AESTiming"(3)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Input Synchrocast Timing Reference"
+    ::= { iplink200nChannelEntry 38 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.38.ID
+
+iplink200nChannelInputSynchrocastSelectedTimingReference OBJECT-TYPE
+    SYNTAX      INTEGER {"LocalClock"(1),"GPS"(2),"AESTiming"(3)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Input Synchrocast Selected Timing Reference"
+    ::= { iplink200nChannelEntry 39 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.39.ID
+
+iplink200nChannelInputSynchrocastGpsLockStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"plllocked"(1),"pllunlocked"(2),"pllholdover"(3),"pllstreamadaptive"(4),"pllerror"(5)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Input Synchrocast Gps Lock Status"
+    ::= { iplink200nChannelEntry 40 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.40.ID
+
+iplink200nChannelInputSynchrocastPllLockFailed OBJECT-TYPE
+    SYNTAX      INTEGER {"Failed"(0),"Ok"(1)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Input Synchrocast Pll Lock Failed"
+    ::= { iplink200nChannelEntry 41 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.41.ID
+
+iplink200nChannelInputSynchrocastInputTimingStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"plllocked"(1),"pllunlocked"(2),"pllholdover"(3),"pllstreamadaptive"(4),"pllerror"(5)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Input Synchrocast Timing Status"
+    ::= { iplink200nChannelEntry 42 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.42.ID
+
+iplink200nChannelOutputSynchrocastSystemTimingReference OBJECT-TYPE
+    SYNTAX      INTEGER {"LocalClock"(1),"GPS"(2),"AESTiming"(3)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast System Timing Reference"
+    ::= { iplink200nChannelEntry 43 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.43.ID
+
+iplink200nChannelOutputSynchrocastSelectedTimingReference OBJECT-TYPE
+    SYNTAX      INTEGER {"LocalClock"(1),"GPS"(2),"AESTiming"(3)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast Selected Timing Reference"
+    ::= { iplink200nChannelEntry 44 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.44.ID
+
+iplink200nChannelOutputSynchrocastMode OBJECT-TYPE
+    SYNTAX      INTEGER {"Off"(1),"On"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast Mode"
+    ::= { iplink200nChannelEntry 45 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.45.ID
+
+iplink200nChannelOutputSynchrocastClkRecoveryMode OBJECT-TYPE
+    SYNTAX      INTEGER {"FixedClk"(1),"StreamAdaptive"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast Clk Recovery Mode"
+    ::= { iplink200nChannelEntry 46 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.46.ID
+
+iplink200nChannelOutputSynchrocastTargetDelay OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast Target Delay"
+    ::= { iplink200nChannelEntry 47 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.47.ID
+
+iplink200nChannelOutputSynchrocastLastSuccessfulQDeley OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast Last Successful Q Deley"
+    ::= { iplink200nChannelEntry 48 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.48.ID
+
+iplink200nChannelOutputSynchrocastFastAdjustEnabled OBJECT-TYPE
+    SYNTAX      INTEGER {"Off"(0),"On"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast Fast Adjust Enabled"
+    ::= { iplink200nChannelEntry 49 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.49.ID
+
+iplink200nChannelOutputSynchrocastExttargetDelayEnabled OBJECT-TYPE
+    SYNTAX      INTEGER {"Off"(0),"On"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast Exttarget Delay Enabled"
+    ::= { iplink200nChannelEntry 50 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.50.ID
+
+iplink200nChannelOutputSynchrocastStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"scastOff"(0),"scastError"(1),"scastDelayChange"(1),"scastOk"(1),"scastGpsError"(1),"scastSyncError"(1),"scastUnstableDelay"(1),"scastExcessiveDelay"(1),"scastInvalidMode"(1),"scastSuspended"(1)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast Status"
+    ::= { iplink200nChannelEntry 51 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.51.ID
+
+iplink200nChannelOutputSynchrocastOutputTimingStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"plllocked"(1),"pllunlocked"(2),"pllholdover"(3),"pllstreamadaptive"(4),"pllerror"(5)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast Timing Status"
+    ::= { iplink200nChannelEntry 52 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.52.ID
+
+iplink200nChannelOutputSynchrocastCurrentDelay OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast Current Delay"
+    ::= { iplink200nChannelEntry 53 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.53.ID
+
+iplink200nChannelOutputSynchrocastExtendedDelayState OBJECT-TYPE
+    SYNTAX      INTEGER {"Off"(0),"On"(1)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Output Synchrocast Extended Delay State"
+    ::= { iplink200nChannelEntry 54 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.54.ID
+
+iplink200nChannelAudioProcessingEnabled OBJECT-TYPE
+    SYNTAX      INTEGER {"disabled"(0),"enabled"(1)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Enable Audio Processing"
+    ::= { iplink200nChannelEntry 55 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.55.ID
+
+iplink200nChannelAudioProcessingSource OBJECT-TYPE
+    SYNTAX      INTEGER {"input"(0),"output"(1), "loop"(2)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Audio Processing source"
+    ::= { iplink200nChannelEntry 56 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.56.ID
+
+iplink200nChannelAudioProcessingProfileName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Audio Processing profile name"
+    ::= { iplink200nChannelEntry 57 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.57.ID
+
+iplink200nChannelAudioProcessingPCM OBJECT-TYPE
+    SYNTAX      INTEGER {"16 bits"(0),"24 bits"(1)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Audio Processing PCM width"
+    ::= { iplink200nChannelEntry 58 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.58.ID
+
+iplink200nChannelAudioProcessingStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"idle"(0),"up"(1),"invalid profile"(2),"no source"(3),"error"(4)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Audio Processing status"
+    ::= { iplink200nChannelEntry 59 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.59.ID
+
+iplink200nChannelInputEnableUdpTransport OBJECT-TYPE
+    SYNTAX      INTEGER {"Disable"(0),"Enable"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Input Enable or Disable Udp Transport"
+    ::= { iplink200nChannelEntry 60 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.60.ID
+
+iplink200nChannelInputUdpReceivePort OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Input UDP Primary Receive Port"
+    ::= { iplink200nChannelEntry 61 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.61.ID
+
+iplink200nChannelOutputEnableUdpTransport OBJECT-TYPE
+    SYNTAX      INTEGER {"Disable"(0),"Enable"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Output Enable or Disable Udp Transport"
+    ::= { iplink200nChannelEntry 62 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.62.ID
+
+iplink200nChannelOutputUdpPrimaryDestIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Output UDP Primary Destination IP"
+    ::= { iplink200nChannelEntry 63 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.63.ID
+
+iplink200nChannelOutputUdpPrimaryDestPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Output UDP Primary Destination Port"
+    ::= { iplink200nChannelEntry 64 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.64.ID
+
+iplink200nChannelOutputUdpSecondaryDestIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Output UDP Secondary Destination IP"
+    ::= { iplink200nChannelEntry 65 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.65.ID
+
+iplink200nChannelOutputUdpSecondaryDestPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Output UDP Secondary Destination Port"
+    ::= { iplink200nChannelEntry 66 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.66.ID
+
+iplink200nChannelRowStatus OBJECT-TYPE
+    SYNTAX      RowStatus
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION "Indicates the current status of this row in the table."
+    ::= { iplink200nChannelEntry 67 }              -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.1.1.67.ID
+
+--------------------------------- Channel Status ---------------------------------
+
+iplink200nChannelStatusTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF IntraplexIplink200nChannelStatusEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "This table holds status information (read-only) about each of the channels."
+    ::= { iplink200nChannelTables 2 }                       -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.2
+
+iplink200nChannelStatusEntry OBJECT-TYPE
+    SYNTAX      IntraplexIplink200nChannelStatusEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A row in the iplink200n channels status table"
+    INDEX { channelSettingId }
+    ::= { iplink200nChannelStatusTable 1 }         -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.2.1
+
+IntraplexIplink200nChannelStatusEntry ::= SEQUENCE {
+                    iplink200nChannelSettingId                             Integer32,
+                    iplink200nChannelSettingsStatusAESLock                 INTEGER,
+                    iplink200nChannelInputLevel                            DisplayString,
+                    iplink200nChannelInputAESParityStatus                  INTEGER,
+                    iplink200nChannelOutputLevel                           DisplayString,
+                    iplink200nChannelOutputCurrentSource                   INTEGER,
+                    iplink200nChannelOutputAverageQueueDelay               DisplayString,
+                    }
+
+iplink200nChannelSettingId OBJECT-TYPE
+    SYNTAX      Integer32(1..32)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Settings ID"
+    ::= { iplink200nChannelStatusEntry 1 }         -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.2.1.1.ID
+    
+iplink200nChannelSettingsStatusAESLock OBJECT-TYPE
+    SYNTAX      INTEGER {"not in use"(-1),"locked"(0),"unlocked"(1),"error"(2),"status max"(3)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Input AES Lock"
+    ::= { iplink200nChannelStatusEntry 2 }         -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.2.1.2.ID
+
+iplink200nChannelInputLevel OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Input Level"
+    ::= { iplink200nChannelStatusEntry 3 }         -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.2.1.3.ID
+
+iplink200nChannelInputAESParityStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"not in use"(-1),"no error"(0),"error"(1),"not available"(2),"max"(3),"not in use"(4)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Input AES Parity Status"
+    ::= { iplink200nChannelStatusEntry 4 }         -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.2.1.4.ID
+
+iplink200nChannelOutputLevel OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Output Level"
+    ::= { iplink200nChannelStatusEntry 5 }         -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.2.1.5.ID
+
+iplink200nChannelOutputCurrentSource OBJECT-TYPE
+    SYNTAX      INTEGER {"not in use"(-1),"primary"(0),"secondary"(1),"backup"(2),"not in use"(3)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Output Current Source"
+    ::= { iplink200nChannelStatusEntry 6 }         -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.2.1.6.ID
+
+iplink200nChannelOutputAverageQueueDelay OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel Output Average Queue Delay"
+    ::= { iplink200nChannelStatusEntry 7 }         -- 1.3.6.1.4.1.43768.3.2.9.1.1.1.2.1.7.ID
+
+END
+
+--------------------------------- INTRAPLEX-IPLINK200N-MIB-CHANNELS.MIB ---------------------------------

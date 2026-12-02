@@ -86,6 +86,7 @@ def poll_aat(tx: TransmitterConfig, timeout: float = 3.0) -> TransmitterReading:
             name=tx.name,
             model=tx.model,
             location=tx.location,
+            station=tx.station,
             error=str(error),
         )
 
@@ -138,6 +139,7 @@ def poll_aat(tx: TransmitterConfig, timeout: float = 3.0) -> TransmitterReading:
         name=tx.name,
         model=tx.model,
         location=tx.location,
+        station=tx.station,
         fwd_pwr_w=_as_float(values.get("fwd_pwr_w")),
         rfl_pwr_w=_as_float(values.get("rfl_pwr_w")),
         vswr=_as_float(values.get("vswr")),

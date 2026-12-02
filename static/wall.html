@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ASMG TX Wall — TOC</title>
-  <link rel="stylesheet" href="/static/styles.css?v=13">
+  <link rel="stylesheet" href="/static/styles.css?v=16">
 </head>
 <body data-page="wall" class="wall">
   <div class="wall-shell">
@@ -13,27 +13,47 @@
         <h1>ASMG TX Fleet</h1>
         <p class="sub" id="wall-clock"></p>
       </div>
+      <div class="group-toggle" role="group" aria-label="Group transmitters">
+        <button id="group-location" type="button" class="active">By location</button>
+        <button id="group-station" type="button">By station</button>
+      </div>
       <div class="actions">
         <span id="updated" class="sub"></span>
-        <a class="btn" href="/">Exit wall</a>
+        <a id="exit-wall" class="btn" href="/">Exit wall</a>
       </div>
     </header>
-
-    <section id="alert-banner" class="alert-banner wall-alerts" aria-live="polite">
-      <div class="alert-banner-top">
-        <h2>Active alerts</h2>
-        <div class="alert-banner-actions"></div>
-      </div>
-      <ul id="alert-list"></ul>
-    </section>
-
     <section id="summary" class="summary wall-summary" aria-label="Fleet summary"></section>
-    <section id="fleet" class="grid wall-grid" aria-label="Transmitters"></section>
+    <main id="site-panel" class="site-panel wall-panel" aria-label="Grouped transmitters"></main>
+    <section id="alarm-console" class="alarm-console wall-alarms" aria-live="polite">
+      <div class="alarm-console-top">
+        <h2>Alarms</h2>
+        <span id="alarm-count" class="sub"></span>
+      </div>
+      <div class="alarm-table-wrap">
+        <table class="alarm-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Location</th>
+              <th>Station</th>
+              <th>Unit</th>
+              <th>Message</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="alert-list"></tbody>
+        </table>
+      </div>
+      <details class="alert-history">
+        <summary>Recent alert events</summary>
+        <ul id="alert-events"></ul>
+      </details>
+    </section>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite">
     <div class="title" id="toast-title"></div>
     <div class="body" id="toast-body"></div>
   </div>
-  <script src="/static/app.js?v=13"></script>
+  <script src="/static/app.js?v=16"></script>
 </body>
 </html>

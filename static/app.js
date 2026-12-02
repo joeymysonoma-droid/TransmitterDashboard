@@ -51,6 +51,17 @@ const CHART_PROFILES = {
     ["cur2_a", "AC Current 2"],
     ["cur3_a", "AC Current 3"],
   ],
+  nxlink: [
+    ["fwd_pwr_w", "Forward power"],
+    ["rfl_pwr_w", "Reflected power"],
+    ["vswr", "VSWR"],
+    ["heatsink_temp_c", "Exhaust temperature"],
+    ["intake_temperature", "Intake temperature"],
+    ["pa_volts_v", "PA VDC"],
+    ["pa_current_1_a", "Total PA current"],
+    ["efficiency_dc_to_rf", "Efficiency"],
+    ["fan1_rpm", "Fan speed"],
+  ],
   crown: [
     ["fwd_pwr_w", "Forward power"],
     ["rfl_pwr_w", "Reflected power"],
@@ -62,10 +73,22 @@ const CHART_PROFILES = {
     ["pa_current_1_a", "Current 1"],
     ["cur2", "Current 2"],
   ],
+  z5: [
+    ["fwd_pwr_w", "Forward power"],
+    ["rfl_pwr_w", "Reflected power"],
+    ["vswr", "VSWR (from fwd/rfl)"],
+    ["pa_volts_v", "PA volts"],
+    ["pa_current_1_a", "PA current"],
+    ["apc_ref", "APC reference"],
+  ],
 };
 
 let knownAlertKeys = new Set();
 let detailModel = "";
+const shell = { transmitters: [], stl: [], alerts: null, summary: null, controls: null };
+let pendingFocus = false;
+let shellBound = false;
+const UNASSIGNED = "Unassigned";
 
 function fmtNum(value, digits = 1) {
   if (value == null || Number.isNaN(value)) return "—";
@@ -117,7 +140,14 @@ function modelFamily(model) {
   if (m.includes("crown") || m.includes("ecreso") || m.includes("audemat") || m.includes("fmngip")) {
     return "crown";
   }
+  if (m.includes("nxlink") || m.includes("virtuoso")) return "nxlink";
+  if (isZ5Model(m)) return "z5";
   return "nautel";
+}
+
+function isZ5Model(model) {
+  const m = String(model || "").toLowerCase();
+  return m === "z5" || m.includes("harris") || m.includes("z5-bridge") || m.includes("z5_bridge");
 }
 
 function chartProfileFor(model) {
@@ -167,6 +197,7 @@ async function ackAlert(key) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ key }),
   });
+  shell.alerts = data.alerts;
   renderAlerts(data.alerts);
   showToast("Acknowledged", key);
 }
@@ -177,6 +208,7 @@ async function snoozeAlert(key, minutes = 60) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ key, minutes }),
   });
+  shell.alerts = data.alerts;
   renderAlerts(data.alerts);
   showToast("Snoozed", `${key} for ${minutes}m`);
 }
@@ -184,6 +216,7 @@ async function snoozeAlert(key, minutes = 60) {
 async function sendTestEmail() {
   try {
     const data = await fetchJson("/api/alerts/test", { method: "POST" });
+    shell.alerts = data.alerts;
     renderAlerts(data.alerts);
     showToast("Test email", "Sent successfully");
   } catch (err) {
@@ -213,50 +246,103 @@ function renderAlertEvents(alerts) {
     .join("");
 }
 
-function renderAlerts(alerts) {
-  const banner = document.getElementById("alert-banner");
-  const list = document.getElementById("alert-list");
-  if (!banner || !list) return;
+function alertStamp(alert, alerts) {
+  const events = alerts?.recent_events || [];
+  for (let i = events.length - 1; i >= 0; i -= 1) {
+    if (events[i].message === alert.message) return fmtTime(events[i].timestamp);
+  }
+  return "—";
+}
 
+function txForAlert(key) {
+  const id = String(key || "").split(":")[0];
+  if (id === "stl") return null;
+  return shell.transmitters.find((tx) => tx.tx_id === id) || null;
+}
+
+function stlForAlert(key) {
+  const parts = String(key || "").split(":");
+  if (parts[0] !== "stl") return null;
+  return shell.stl.find((item) => item.stl_id === parts[1]) || null;
+}
+
+function alertVisible(alert, sel) {
+  const stl = stlForAlert(alert.key);
+  if (stl) {
+    if (sel.tx) return false;
+    if (sel.stl && stl.stl_id !== sel.stl) return false;
+    if (sel.station && placeLabel(stl.station) !== sel.station) return false;
+    if (sel.location && placeLabel(stl.location) !== sel.location) return false;
+    return true;
+  }
+  const tx = txForAlert(alert.key);
+  if (!tx) return !sel.location && !sel.station && !sel.tx && !sel.stl;
+  if (sel.stl) return false;
+  if (sel.tx && tx.tx_id !== sel.tx) return false;
+  if (sel.station && placeLabel(tx.station) !== sel.station) return false;
+  if (sel.location && placeLabel(tx.location) !== sel.location) return false;
+  return true;
+}
+
+function renderAlerts(alerts) {
   updateTestEmailButton(alerts);
   renderAlertEvents(alerts);
 
   const active = alerts?.active || [];
-  const nextKeys = new Set(active.map((a) => a.key));
+  const nextKeys = new Set(active.map((item) => item.key));
   for (const item of active) {
-    if (!knownAlertKeys.has(item.key)) {
-      showToast("Alert", item.message, true);
-    }
+    if (!knownAlertKeys.has(item.key)) showToast("Alert", item.message, true);
   }
   knownAlertKeys = nextKeys;
 
-  const eventsEl = document.getElementById("alert-events");
-  const hasEvents = !!eventsEl && (alerts?.recent_events || []).length > 0;
-  if (!active.length && !hasEvents) {
-    banner.classList.remove("visible");
-    list.innerHTML = "";
+  const list = document.getElementById("alert-list");
+  if (!list) return;
+  const isTable = list.tagName === "TBODY";
+  const sel = readSelection();
+  const visible = isTable ? active.filter((item) => alertVisible(item, sel)) : active;
+  const count = document.getElementById("alarm-count");
+  if (count) {
+    count.textContent = `${visible.length} active`;
+  }
+  const banner = document.getElementById("alert-banner");
+  if (banner) {
+    const hasEvents = (alerts?.recent_events || []).length > 0;
+    banner.classList.toggle("visible", visible.length > 0 || hasEvents);
+  }
+  if (!visible.length) {
+    list.innerHTML = isTable
+      ? `<tr><td colspan="6" class="empty">No active alerts</td></tr>`
+      : `<li class="empty">No active alerts</li>`;
     return;
   }
-
-  banner.classList.add("visible");
-  if (!active.length) {
-    list.innerHTML = `<li class="empty">No active alerts</li>`;
-    return;
-  }
-
-  list.innerHTML = active
-    .map(
-      (a) => `
-      <li class="alert-row">
-        <span class="alert-msg">${escapeHtml(a.message)}</span>
-        <span class="alert-actions">
-          <button type="button" data-ack="${escapeHtml(a.key)}">Ack</button>
-          <button type="button" data-snooze="${escapeHtml(a.key)}">Snooze 1h</button>
-        </span>
-      </li>`
-    )
+  list.innerHTML = visible
+    .map((item) => {
+      const tx = txForAlert(item.key);
+      const stl = stlForAlert(item.key);
+      const unit = tx || stl;
+      const actions = `
+          <span class="alert-actions">
+            <button type="button" data-ack="${escapeHtml(item.key)}">Ack</button>
+            <button type="button" data-snooze="${escapeHtml(item.key)}">Snooze 1h</button>
+          </span>`;
+      if (!isTable) {
+        return `
+        <li class="alert-row">
+          <span class="alert-msg">${escapeHtml(item.message)}</span>
+          ${actions}
+        </li>`;
+      }
+      return `
+      <tr>
+        <td>${escapeHtml(alertStamp(item, alerts))}</td>
+        <td>${escapeHtml(unit ? placeLabel(unit.location) : "—")}</td>
+        <td>${escapeHtml(unit ? placeLabel(unit.station) : "—")}</td>
+        <td>${escapeHtml(unit ? unit.name : item.key)}</td>
+        <td>${escapeHtml(item.message)}</td>
+        <td>${actions}</td>
+      </tr>`;
+    })
     .join("");
-
   list.querySelectorAll("[data-ack]").forEach((btn) => {
     btn.addEventListener("click", () => {
       ackAlert(btn.getAttribute("data-ack")).catch((err) =>
@@ -293,91 +379,683 @@ function renderSummary(summary) {
     .join("");
 }
 
-function renderFleetCard(tx, wall) {
-  const alarmClass = tx.active_alarm_count ? "alarm-count" : "alarm-count zero";
-  const err = tx.error
-    ? `<div class="error-text">${escapeHtml(tx.error)}</div>`
-    : "";
-  if (wall) {
-    return `
-      <article class="tx-card wall-card status-${escapeHtml(tx.status)}">
-        <div class="tx-card-top">
-          <div>
-            <h2>${escapeHtml(tx.name)}</h2>
-            <div class="tx-meta">${escapeHtml(tx.model.toUpperCase())}
-              ${tx.location ? " · " + escapeHtml(tx.location) : ""}
-            </div>
-          </div>
-          ${statusBadge(tx.status)}
-        </div>
-        <dl class="meters wall-meters">
-          <div class="meter"><dt>Forward</dt><dd>${fmtPower(tx.fwd_pwr_w)}</dd></div>
-          <div class="meter"><dt>VSWR</dt><dd>${fmtNum(tx.vswr, 3)}</dd></div>
-          <div class="meter"><dt>Temp</dt><dd>${tx.heatsink_temp_c == null ? "—" : fmtNum(tx.heatsink_temp_c, 1) + " °C"}</dd></div>
-          <div class="meter"><dt>RF</dt><dd>${escapeHtml(tx.rf_state_label)}</dd></div>
-        </dl>
-        <div class="tx-footer">
-          <span class="${alarmClass}">${tx.active_alarm_count} alarm${tx.active_alarm_count === 1 ? "" : "s"}</span>
-          <span>${escapeHtml(tx.host || "")}</span>
-        </div>
-      </article>`;
-  }
+function placeLabel(value) {
+  const text = String(value || "").trim();
+  return text || UNASSIGNED;
+}
 
+function rollup(units) {
+  const rank = { online: 1, degraded: 2, offline: 3 };
+  let status = "online";
+  let alarms = 0;
+  for (const tx of units) {
+    alarms += Number(tx.active_alarm_count) || 0;
+    const next = tx.status || "offline";
+    if ((rank[next] || 3) > (rank[status] || 1)) status = next;
+  }
+  if (!units.length) status = "offline";
+  return { status, alarms };
+}
+
+function sortPlace(a, b) {
+  if (a === UNASSIGNED) return 1;
+  if (b === UNASSIGNED) return -1;
+  return a.localeCompare(b);
+}
+
+function byName(a, b) {
+  return String(a.name).localeCompare(String(b.name));
+}
+
+function emptyBag() {
+  return { txs: [], stls: [] };
+}
+
+function bagUnits(bag) {
+  return [...bag.txs, ...bag.stls];
+}
+
+function buildStations(transmitters, stlDevices, group) {
+  const byLocation = group !== "station";
+  const primaries = new Map();
+  const bucket = (location, station) => {
+    const primary = byLocation ? location : station;
+    const secondary = station;
+    if (!primaries.has(primary)) primaries.set(primary, new Map());
+    const children = primaries.get(primary);
+    if (!children.has(secondary)) children.set(secondary, emptyBag());
+    return children.get(secondary);
+  };
+  for (const tx of transmitters) bucket(placeLabel(tx.location), placeLabel(tx.station)).txs.push(tx);
+  for (const stl of stlDevices) bucket(placeLabel(stl.location), placeLabel(stl.station)).stls.push(stl);
+  return [...primaries.keys()].sort(sortPlace).map((label) => {
+    const childMap = primaries.get(label);
+    const children = [...childMap.keys()].sort(sortPlace).map((child) => {
+      const bag = childMap.get(child);
+      bag.txs.sort(byName);
+      bag.stls.sort(byName);
+      return { label: child, ...bag, ...rollup(bagUnits(bag)) };
+    });
+    return {
+      label,
+      children,
+      ...rollup(children.flatMap((child) => bagUnits(child))),
+    };
+  });
+}
+
+function readSelection() {
+  const params = new URLSearchParams(window.location.search);
+  const stored = localStorage.getItem("asmg-group");
+  const raw = params.get("group") || stored || "location";
+  return {
+    group: raw === "station" ? "station" : "location",
+    location: params.get("location") || "",
+    station: params.get("station") || "",
+    tx: params.get("tx") || "",
+    stl: params.get("stl") || "",
+  };
+}
+
+function writeSelection(sel, replace) {
+  const group = sel.group === "station" ? "station" : "location";
+  localStorage.setItem("asmg-group", group);
+  const params = new URLSearchParams();
+  params.set("group", group);
+  if (sel.location) params.set("location", sel.location);
+  if (sel.station) params.set("station", sel.station);
+  if (sel.tx) params.set("tx", sel.tx);
+  if (sel.stl) params.set("stl", sel.stl);
+  const url = `${window.location.pathname}?${params.toString()}`;
+  if (replace) history.replaceState(null, "", url);
+  else history.pushState(null, "", url);
+}
+
+function collapsedSet() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("asmg-nav-collapsed") || "[]");
+    return new Set(Array.isArray(raw) ? raw : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function toggleCollapsed(key) {
+  const next = collapsedSet();
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  localStorage.setItem("asmg-nav-collapsed", JSON.stringify([...next]));
+}
+
+function filterUnits(transmitters, sel) {
+  return transmitters.filter((tx) => {
+    if (sel.location && placeLabel(tx.location) !== sel.location) return false;
+    if (sel.station && placeLabel(tx.station) !== sel.station) return false;
+    return true;
+  });
+}
+
+function filterStl(devices, sel) {
+  return (devices || []).filter((stl) => {
+    if (sel.location && placeLabel(stl.location) !== sel.location) return false;
+    if (sel.station && placeLabel(stl.station) !== sel.station) return false;
+    return true;
+  });
+}
+
+function linkKind(status) {
+  if (status === "online") return "online";
+  if (status === "degraded") return "degraded";
+  return "offline";
+}
+
+function rfKind(label) {
+  if (label === "ON") return "on";
+  if (label === "OFF") return "off";
+  if (label === "INHIBITED") return "warn";
+  return "idle";
+}
+
+function lamp(kind, label) {
+  return `<span class="lamp-item"><span class="lamp lamp-${kind}" aria-hidden="true"></span>${escapeHtml(label)}</span>`;
+}
+
+function lampsHtml(tx) {
+  const parts = [
+    lamp(linkKind(tx.status), "Link"),
+    lamp(rfKind(tx.rf_state_label), `RF ${tx.rf_state_label || "—"}`),
+  ];
+  if (tx.local_remote_label && tx.local_remote_label !== "—") {
+    parts.push(lamp(tx.local_remote_label === "REMOTE" ? "on" : "warn", tx.local_remote_label));
+  }
+  const alarms = Number(tx.active_alarm_count) || 0;
+  parts.push(
+    lamp(alarms ? "alarm" : "clear", alarms ? `${alarms} alarm${alarms === 1 ? "" : "s"}` : "Alarms clear")
+  );
+  return `<div class="lamps">${parts.join("")}</div>`;
+}
+
+function barModel(value, limit, kind) {
+  const hasValue = value != null && !Number.isNaN(Number(value));
+  const v = hasValue ? Number(value) : null;
+  const hasLimit = limit != null && limit !== "" && !Number.isNaN(Number(limit));
+  const lim = hasLimit ? Number(limit) : null;
+  const min = kind === "vswr" ? 1 : 0;
+  const basis = Math.max(v || 0, lim || 0, kind === "vswr" ? 1.5 : 1);
+  let max = basis * (kind === "vswr" ? 1.15 : 1.25);
+  if (max <= min) max = min + 1;
+  const span = max - min;
+  const pct = v == null ? 0 : Math.max(0, Math.min(100, ((v - min) / span) * 100));
+  const limitPct = lim == null ? null : Math.max(0, Math.min(100, ((lim - min) / span) * 100));
+  let alarm = false;
+  if (v != null && lim != null && kind !== "pa") {
+    alarm = kind === "forward" ? v < lim : v >= lim;
+  }
+  return { pct, limitPct, alarm };
+}
+
+function meterBar(label, valueText, value, limit, kind) {
+  const model = barModel(value, limit, kind);
+  const limitHtml =
+    model.limitPct == null
+      ? ""
+      : `<span class="meter-bar-limit" style="left:${model.limitPct}%" title="${escapeHtml(kind === "forward" ? "Minimum" : "Limit")}"></span>`;
   return `
-    <article class="tx-card">
-      <div class="tx-card-top">
+    <div class="meter-bar">
+      <span class="meter-bar-label">${escapeHtml(label)}</span>
+      <span class="meter-bar-track" aria-hidden="true">
+        <span class="meter-bar-fill${model.alarm ? " is-alarm" : ""}" style="width:${model.pct}%"></span>
+        ${limitHtml}
+      </span>
+      <span class="meter-bar-value">${valueText}</span>
+    </div>`;
+}
+
+function barsHtml(tx) {
+  const limits = tx.limits || {};
+  const bars = [
+    meterBar("Forward", fmtPower(tx.fwd_pwr_w), tx.fwd_pwr_w, limits.forward_min_w, "forward"),
+    meterBar("Reflected", fmtPower(tx.rfl_pwr_w), tx.rfl_pwr_w, limits.reflected_w, "high"),
+    meterBar("VSWR", fmtNum(tx.vswr, 3), tx.vswr, limits.vswr, "vswr"),
+    meterBar(
+      "Temp",
+      tx.heatsink_temp_c == null ? "—" : `${fmtNum(tx.heatsink_temp_c, 1)} °C`,
+      tx.heatsink_temp_c,
+      limits.heatsink_c,
+      "high"
+    ),
+  ];
+  if (tx.pa_volts_v != null) {
+    bars.push(meterBar("PA V", `${fmtNum(tx.pa_volts_v, 1)} V`, tx.pa_volts_v, null, "pa"));
+  }
+  return `<div class="meter-bars">${bars.join("")}</div>`;
+}
+
+function rfControlsHtml(tx) {
+  const status = shell.controls;
+  if (!status?.enabled) return "";
+  const family = modelFamilyForControls(tx.model);
+  const actions = status.supported_actions_by_model?.[family] || [];
+  if (!actions.length) return "";
+  const experimental = (status.experimental || []).includes(family);
+  const ready = !!status.password_configured;
+  return `
+    <div class="strip-commands">
+      <button type="button" class="primary" data-rf="rf_on" data-tx="${escapeHtml(tx.tx_id)}" ${actions.includes("rf_on") && ready ? "" : "disabled"}>RF On</button>
+      <button type="button" class="danger" data-rf="rf_off" data-tx="${escapeHtml(tx.tx_id)}" ${actions.includes("rf_off") && ready ? "" : "disabled"}>RF Off</button>
+      <span class="sub">${escapeHtml(experimental ? "Experimental write path. Confirm carefully." : ready ? "Password required." : "Set a controls password in Settings.")}</span>
+    </div>`;
+}
+
+function stripHtml(tx, sel, options = {}) {
+  const compact = !!options.compact;
+  const wall = !!options.wall;
+  const focused = sel.tx === tx.tx_id ? " is-focused" : "";
+  const cls = `channel-strip status-${escapeHtml(tx.status || "offline")}${focused}${compact ? " is-compact" : ""}${wall ? " is-wall" : ""}`;
+  const meta = [String(tx.model || "").toUpperCase(), tx.host || "no host"]
+    .filter(Boolean)
+    .join(" · ");
+  return `
+    <article class="${cls}" data-tx-id="${escapeHtml(tx.tx_id)}">
+      <div class="strip-top">
         <div>
-          <h2><a class="tx-name-btn" href="/tx/${encodeURIComponent(tx.tx_id)}">${escapeHtml(tx.name)}</a></h2>
-          <div class="tx-meta">${escapeHtml(tx.model.toUpperCase())}
-            ${tx.host ? " · " + escapeHtml(tx.host) : ""}
-            ${tx.location ? " · " + escapeHtml(tx.location) : ""}
-          </div>
+          <h3><a href="/tx/${encodeURIComponent(tx.tx_id)}">${escapeHtml(tx.name)}</a></h3>
+          <p class="tx-meta">${escapeHtml(meta)}</p>
         </div>
         ${statusBadge(tx.status)}
       </div>
-      <dl class="meters">
-        <div class="meter"><dt>Forward</dt><dd>${fmtPower(tx.fwd_pwr_w)}</dd></div>
-        <div class="meter"><dt>Reflected</dt><dd>${fmtPower(tx.rfl_pwr_w)}</dd></div>
-        <div class="meter"><dt>VSWR</dt><dd>${fmtNum(tx.vswr, 3)}</dd></div>
-        <div class="meter"><dt>PA V</dt><dd>${tx.pa_volts_v == null ? "—" : fmtNum(tx.pa_volts_v, 1) + " V"}</dd></div>
-        <div class="meter"><dt>Temp</dt><dd>${tx.heatsink_temp_c == null ? "—" : fmtNum(tx.heatsink_temp_c, 1) + " °C"}</dd></div>
-        <div class="meter"><dt>RF</dt><dd>${escapeHtml(tx.rf_state_label)}</dd></div>
-      </dl>
-      ${err}
-      <div class="tx-footer">
-        <span class="${alarmClass}">${tx.active_alarm_count} alarm${tx.active_alarm_count === 1 ? "" : "s"}</span>
-        <span>${fmtTime(tx.timestamp)}</span>
-      </div>
+      ${lampsHtml(tx)}
+      ${barsHtml(tx)}
+      ${tx.error ? `<p class="error-text">${escapeHtml(tx.error)}</p>` : ""}
+      ${compact || wall ? "" : rfControlsHtml(tx)}
     </article>`;
 }
 
-function renderFleet(data, wall = false) {
-  renderSummary(data.summary);
-  renderAlerts(data.alerts);
-  const grid = document.getElementById("fleet");
-  if (!grid) return;
-
-  if (!data.transmitters?.length) {
-    grid.innerHTML = `<p class="empty">No transmitters configured.</p>`;
-    return;
-  }
-
-  grid.innerHTML = data.transmitters.map((tx) => renderFleetCard(tx, wall)).join("");
+function stlLampsHtml(stl) {
+  const link =
+    stl.link_state === "up" ? "on" : stl.link_state === "down" ? "off" : stl.link_state === "degraded" ? "warn" : "idle";
+  const alarms = Number(stl.active_alarm_count) || 0;
+  return `<div class="lamps">${[
+    lamp(linkKind(stl.status), "Link"),
+    lamp(link, stl.link_label || stl.link_state || "Link"),
+    lamp(alarms ? "alarm" : "clear", alarms ? `${alarms} alarm${alarms === 1 ? "" : "s"}` : "Alarms clear"),
+  ].join("")}</div>`;
 }
 
-async function loadFleet(wall = false) {
-  const data = await fetchJson("/api/transmitters");
-  renderFleet(data, wall);
+function stlBarsHtml(stl) {
+  const meters = (stl.meters || []).filter(
+    (meter) => meter.value != null && meter.category !== "link" && meter.category !== "alarm"
+  );
+  const bars = meters.slice(0, 4).map((meter) =>
+    meterBar(meter.label, fmtMeter(meter.value, meter.unit), Number(meter.value), null, "pa")
+  );
+  if (!bars.length) {
+    bars.push(meterBar("Link", stl.link_label || stl.link_state || "—", null, null, "pa"));
+  }
+  return `<div class="meter-bars">${bars.join("")}</div>`;
+}
+
+function stlStripHtml(stl, sel, options = {}) {
+  const compact = !!options.compact;
+  const wall = !!options.wall;
+  const focused = sel.stl === stl.stl_id ? " is-focused" : "";
+  const cls = `channel-strip status-${escapeHtml(stl.status || "offline")}${focused}${compact ? " is-compact" : ""}${wall ? " is-wall" : ""}`;
+  const meta = [stl.model_label || String(stl.model || "").toUpperCase(), stl.host || "no host"]
+    .filter(Boolean)
+    .join(" · ");
+  return `
+    <article class="${cls}" data-stl-id="${escapeHtml(stl.stl_id)}">
+      <div class="strip-top">
+        <div>
+          <h3><a href="/stl/${encodeURIComponent(stl.stl_id)}">${escapeHtml(stl.name)}</a></h3>
+          <p class="tx-meta">${escapeHtml(meta)}</p>
+        </div>
+        ${statusBadge(stl.status)}
+      </div>
+      ${stlLampsHtml(stl)}
+      ${stlBarsHtml(stl)}
+      ${stl.error ? `<p class="error-text">${escapeHtml(stl.error)}</p>` : ""}
+    </article>`;
+}
+
+function isMonitor(device) {
+  return device?.device_class === "monitor";
+}
+
+function kindStacks(txs, devices, sel, options = {}) {
+  const stls = devices.filter((item) => !isMonitor(item));
+  const monitors = devices.filter(isMonitor);
+  const txHtml = txs.map((tx) => stripHtml(tx, sel, options)).join("");
+  const stlHtml = stls.map((stl) => stlStripHtml(stl, sel, options)).join("");
+  const monHtml = monitors.map((item) => stlStripHtml(item, sel, options)).join("");
+  const txBlock = !txs.length && options.hideEmpty
+    ? ""
+    : `<h3>TXs</h3><div class="strip-stack">${txHtml || `<p class="empty">No transmitters</p>`}</div>`;
+  const stlBlock = !stls.length && options.hideEmpty
+    ? ""
+    : `<h3>STLs</h3><div class="strip-stack">${stlHtml || `<p class="empty">No STL links</p>`}</div>`;
+  const monBlock = monitors.length
+    ? `<h3>Monitoring</h3><div class="strip-stack">${monHtml}</div>`
+    : "";
+  return txBlock + stlBlock + monBlock;
+}
+
+function renderCompactGroups(transmitters, stlDevices, sel) {
+  const tree = buildStations(filterUnits(transmitters, sel), filterStl(stlDevices, sel), sel.group);
+  if (!tree.length) return `<p class="empty">No transmitters or STL links in this selection.</p>`;
+  return tree
+    .map((node) => {
+      const body =
+        sel.group === "station"
+          ? node.children.map((child) => kindStacks(child.txs, child.stls, sel, { compact: true, hideEmpty: true })).join("")
+          : node.children
+              .map(
+                (child) => `
+            <h3>${escapeHtml(child.label)}</h3>
+            ${kindStacks(child.txs, child.stls, sel, { compact: true, hideEmpty: true })}`
+              )
+              .join("");
+      return `
+      <section class="site-group">
+        <h2><span class="lamp lamp-${linkKind(node.status)}" aria-hidden="true"></span> ${escapeHtml(node.label)}
+          <span class="sub">${node.alarms} alarm${node.alarms === 1 ? "" : "s"}</span></h2>
+        ${body}
+      </section>`;
+    })
+    .join("");
+}
+
+function renderStationStrips(transmitters, stlDevices, sel) {
+  const txs = filterUnits(transmitters, sel);
+  const stls = filterStl(stlDevices, sel);
+  if (!txs.length && !stls.length) return `<p class="empty">No transmitters or STL links in this selection.</p>`;
+  const title = [sel.station, sel.location].filter(Boolean).join(" · ") || "Selection";
+  const roll = rollup([...txs, ...stls]);
+  const count = txs.length + stls.length;
+  return `
+    <section class="site-group">
+      <h2>${escapeHtml(title)}
+        <span class="sub">${count} unit${count === 1 ? "" : "s"} · ${roll.alarms} alarm${roll.alarms === 1 ? "" : "s"}</span>
+      </h2>
+      ${kindStacks(txs, stls, sel)}
+    </section>`;
+}
+
+function renderWallGroups(transmitters, stlDevices, sel) {
+  const tree = buildStations(filterUnits(transmitters, sel), filterStl(stlDevices, sel), sel.group);
+  if (!tree.length) return `<p class="empty">No transmitters or STL links in this selection.</p>`;
+  return tree
+    .map((node) => {
+      const body =
+        sel.group === "station"
+          ? node.children.map((child) => kindStacks(child.txs, child.stls, sel, { wall: true, hideEmpty: true })).join("")
+          : node.children
+              .map(
+                (child) => `
+            <h3>${escapeHtml(child.label)}</h3>
+            ${kindStacks(child.txs, child.stls, sel, { wall: true, hideEmpty: true })}`
+              )
+              .join("");
+      return `
+      <section class="site-group wall-group">
+        <h2><span class="lamp lamp-${linkKind(node.status)}" aria-hidden="true"></span> ${escapeHtml(node.label)}</h2>
+        ${body}
+      </section>`;
+    })
+    .join("");
+}
+
+function navUnitButton(item, sel, kind) {
+  const id = kind === "stl" ? item.stl_id : item.tx_id;
+  const active = kind === "stl" ? sel.stl === id : sel.tx === id;
+  const attr = kind === "stl" ? "data-stl" : "data-tx";
+  return `
+    <button type="button" class="nav-unit${active ? " is-active" : ""}" data-nav="${kind}" data-location="${escapeHtml(placeLabel(item.location))}" data-station="${escapeHtml(placeLabel(item.station))}" ${attr}="${escapeHtml(id)}">
+      <span class="lamp lamp-${linkKind(item.status)}" aria-hidden="true"></span>
+      <span class="nav-label">${escapeHtml(item.name)}</span>
+    </button>`;
+}
+
+function stlDropdowns(devices, sel, prefix, collapsed) {
+  const stls = devices.filter((item) => !isMonitor(item));
+  const monitors = devices.filter(isMonitor);
+  return (
+    kindDropdown("STLs", stls, sel, "stl", `${prefix}:stl`, collapsed) +
+    (monitors.length ? kindDropdown("Monitoring", monitors, sel, "stl", `${prefix}:mon`, collapsed) : "")
+  );
+}
+
+function kindDropdown(title, units, sel, kind, collapseKey, collapsed) {
+  const closed = collapsed.has(collapseKey);
+  const buttons = units.map((item) => navUnitButton(item, sel, kind)).join("");
+  return `
+    <div class="nav-kind${closed ? " is-collapsed" : ""}">
+      <button type="button" class="nav-kind-btn" data-collapse="${escapeHtml(collapseKey)}" aria-expanded="${closed ? "false" : "true"}">
+        <span class="nav-chevron-mark">${closed ? "▸" : "▾"}</span>
+        <span class="nav-label">${escapeHtml(title)}</span>
+        <span class="nav-count">${units.length}</span>
+      </button>
+      <div class="nav-units">${buttons || `<p class="empty">None</p>`}</div>
+    </div>`;
+}
+
+function renderNavigator(transmitters, sel) {
+  const nav = document.getElementById("navigator");
+  if (!nav) return;
+  const scroll = nav.scrollTop;
+  const group = sel.group === "station" ? "station" : "location";
+  const tree = buildStations(transmitters, shell.stl, group);
+  const collapsed = collapsedSet();
+  const allActive = !sel.location && !sel.station && !sel.tx && !sel.stl;
+  const items = tree
+    .map((node) => {
+      const key = `${group}:${node.label}`;
+      const closed = collapsed.has(key);
+      const primaryActive =
+        group === "station"
+          ? sel.station === node.label && !sel.location && !sel.tx && !sel.stl
+          : sel.location === node.label && !sel.station && !sel.tx && !sel.stl;
+      const children =
+        group === "station"
+          ? node.children
+              .map((child) => {
+                const prefix = `${key}:${child.label}`;
+                return (
+                  kindDropdown("TXs", child.txs, sel, "tx", `${prefix}:tx`, collapsed) +
+                  stlDropdowns(child.stls, sel, prefix, collapsed)
+                );
+              })
+              .join("")
+          : node.children
+              .map((child) => {
+                const childActive =
+                  sel.location === node.label && sel.station === child.label && !sel.tx && !sel.stl;
+                const prefix = `${key}:${child.label}`;
+                return `
+            <button type="button" class="nav-secondary${childActive ? " is-active" : ""}" data-nav="secondary" data-location="${escapeHtml(node.label)}" data-station="${escapeHtml(child.label)}">
+              <span class="lamp lamp-${linkKind(child.status)}" aria-hidden="true"></span>
+              <span class="nav-label">${escapeHtml(child.label)}</span>
+              <span class="nav-count">${child.alarms}</span>
+            </button>
+            ${kindDropdown("TXs", child.txs, sel, "tx", `${prefix}:tx`, collapsed)}
+            ${stlDropdowns(child.stls, sel, prefix, collapsed)}`;
+              })
+              .join("");
+      const locAttr = group === "station" ? "" : node.label;
+      const stAttr = group === "station" ? node.label : "";
+      return `
+        <div class="nav-branch${closed ? " is-collapsed" : ""}">
+          <div class="nav-primary-row">
+            <button type="button" class="nav-chevron" data-collapse="${escapeHtml(key)}" aria-expanded="${closed ? "false" : "true"}" aria-label="Collapse ${escapeHtml(node.label)}">${closed ? "▸" : "▾"}</button>
+            <button type="button" class="nav-primary${primaryActive ? " is-active" : ""}" data-nav="primary" data-location="${escapeHtml(locAttr)}" data-station="${escapeHtml(stAttr)}">
+              <span class="lamp lamp-${linkKind(node.status)}" aria-hidden="true"></span>
+              <span class="nav-label">${escapeHtml(node.label)}</span>
+              <span class="nav-count">${node.alarms}</span>
+            </button>
+          </div>
+          <div class="nav-children">${children}</div>
+        </div>`;
+    })
+    .join("");
+  nav.innerHTML = `
+    <button type="button" class="nav-all${allActive ? " is-active" : ""}" data-nav="all">All</button>
+    ${items || `<p class="empty">No transmitters configured.</p>`}`;
+  nav.scrollTop = scroll;
+}
+
+function cssEscape(value) {
+  if (window.CSS && CSS.escape) return CSS.escape(String(value));
+  return String(value).replace(/"/g, '\\"');
+}
+
+function renderShell() {
+  const sel = readSelection();
+  document.getElementById("group-location")?.classList.toggle("active", sel.group !== "station");
+  document.getElementById("group-station")?.classList.toggle("active", sel.group === "station");
+  const logs = document.getElementById("logs-link");
+  if (logs) {
+    const tx = shell.transmitters.find((item) => item.tx_id === sel.tx);
+    const stl = shell.stl.find((item) => item.stl_id === sel.stl);
+    if (tx) {
+      logs.href = `/tx/${encodeURIComponent(tx.tx_id)}`;
+      logs.removeAttribute("aria-disabled");
+      logs.classList.remove("disabled");
+    } else if (stl) {
+      logs.href = `/stl/${encodeURIComponent(stl.stl_id)}`;
+      logs.removeAttribute("aria-disabled");
+      logs.classList.remove("disabled");
+    } else {
+      logs.href = "#";
+      logs.setAttribute("aria-disabled", "true");
+      logs.classList.add("disabled");
+    }
+  }
+  const wall = document.getElementById("wall-link");
+  if (wall) wall.href = `/wall${window.location.search}`;
+  const exit = document.getElementById("exit-wall");
+  if (exit) exit.href = `/${window.location.search}`;
+  renderSummary(shell.summary);
+  renderNavigator(shell.transmitters, sel);
+  const panel = document.getElementById("site-panel");
+  if (panel) {
+    const scroll = panel.scrollTop;
+    const wallPage = document.body.dataset.page === "wall";
+    if (!shell.transmitters.length && !shell.stl.length) {
+      panel.innerHTML = `<p class="empty">No transmitters configured.</p>`;
+    } else if (wallPage) {
+      panel.innerHTML = renderWallGroups(shell.transmitters, shell.stl, sel);
+    } else if (sel.station || sel.tx || sel.stl) {
+      panel.innerHTML = renderStationStrips(shell.transmitters, shell.stl, sel);
+    } else {
+      panel.innerHTML = renderCompactGroups(shell.transmitters, shell.stl, sel);
+    }
+    panel.scrollTop = scroll;
+    if (pendingFocus && (sel.tx || sel.stl)) {
+      const focusSel = sel.stl
+        ? `[data-stl-id="${cssEscape(sel.stl)}"]`
+        : `[data-tx-id="${cssEscape(sel.tx)}"]`;
+      panel.querySelector(focusSel)?.scrollIntoView({ block: "nearest" });
+      pendingFocus = false;
+    }
+  }
+  renderAlerts(shell.alerts);
+}
+
+function applyFleet(data, stlData) {
+  shell.transmitters = data.transmitters || [];
+  if (stlData) shell.stl = stlData.devices || [];
+  shell.alerts = data.alerts || stlData?.alerts || null;
+  shell.summary = data.summary || null;
+  renderShell();
   const updated = document.getElementById("updated");
   if (updated) updated.textContent = `Updated ${fmtTime(new Date().toISOString())}`;
+}
+
+async function loadFleet() {
+  const [fleet, stl] = await Promise.all([
+    fetchJson("/api/transmitters"),
+    fetchJson("/api/stl").catch(() => ({ devices: [] })),
+  ]);
+  applyFleet(fleet, stl);
 }
 
 async function pollFleet() {
-  const data = await fetchJson("/api/poll", { method: "POST" });
-  renderFleet(data, false);
-  const updated = document.getElementById("updated");
-  if (updated) updated.textContent = `Updated ${fmtTime(new Date().toISOString())}`;
+  const [fleet, stl] = await Promise.all([
+    fetchJson("/api/poll", { method: "POST" }),
+    fetchJson("/api/stl/poll", { method: "POST" }).catch(() => ({ devices: shell.stl })),
+  ]);
+  applyFleet(fleet, stl);
 }
+
+function setGroup(group) {
+  const sel = readSelection();
+  sel.group = group === "station" ? "station" : "location";
+  writeSelection(sel);
+  renderShell();
+}
+
+function onNavClick(event) {
+  const collapse = event.target.closest("[data-collapse]");
+  if (collapse) {
+    toggleCollapsed(collapse.getAttribute("data-collapse"));
+    renderNavigator(shell.transmitters, readSelection());
+    return;
+  }
+  const btn = event.target.closest("[data-nav]");
+  if (!btn) return;
+  const sel = readSelection();
+  const kind = btn.getAttribute("data-nav");
+  if (kind === "all") {
+    sel.location = "";
+    sel.station = "";
+    sel.tx = "";
+    sel.stl = "";
+  } else if (kind === "primary" || kind === "secondary") {
+    sel.location = btn.getAttribute("data-location") || "";
+    sel.station = btn.getAttribute("data-station") || "";
+    sel.tx = "";
+    sel.stl = "";
+  } else if (kind === "tx" || kind === "stl") {
+    const station = btn.getAttribute("data-station") || "";
+    const location = btn.getAttribute("data-location") || "";
+    if (sel.group === "station") {
+      sel.station = station;
+      sel.location = "";
+    } else {
+      sel.station = station;
+      sel.location = location;
+    }
+    sel.tx = kind === "tx" ? btn.getAttribute("data-tx") || "" : "";
+    sel.stl = kind === "stl" ? btn.getAttribute("data-stl") || "" : "";
+    pendingFocus = true;
+  }
+  writeSelection(sel);
+  renderShell();
+}
+
+async function runRf(tx, action) {
+  const label = action === "rf_on" ? "RF ON" : "RF OFF";
+  if (!window.confirm(`Confirm ${label} on ${tx.name}?`)) return;
+  const password = window.prompt("Controls password:");
+  if (password == null) return;
+  try {
+    const result = await fetchJson(`/api/transmitters/${encodeURIComponent(tx.tx_id)}/control`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, password }),
+    });
+    showToast(label, result.message || "Command sent");
+    if (result.reading) {
+      const idx = shell.transmitters.findIndex((item) => item.tx_id === tx.tx_id);
+      if (idx >= 0) shell.transmitters[idx] = result.reading;
+      renderShell();
+    }
+  } catch (err) {
+    showToast(`${label} failed`, err.message || String(err), true);
+  }
+}
+
+function onPanelClick(event) {
+  const rf = event.target.closest("[data-rf]");
+  if (rf) {
+    const tx = shell.transmitters.find((item) => item.tx_id === rf.getAttribute("data-tx"));
+    if (tx) runRf(tx, rf.getAttribute("data-rf")).catch(console.error);
+    return;
+  }
+  if (event.target.closest("a, button")) return;
+  const strip = event.target.closest(".channel-strip");
+  if (!strip) return;
+  const sel = readSelection();
+  const stl = shell.stl.find((item) => item.stl_id === strip.getAttribute("data-stl-id"));
+  const tx = shell.transmitters.find((item) => item.tx_id === strip.getAttribute("data-tx-id"));
+  const unit = stl || tx;
+  if (!unit) return;
+  if (sel.group === "station") {
+    sel.station = placeLabel(unit.station);
+    sel.location = "";
+  } else {
+    sel.location = placeLabel(unit.location);
+    sel.station = placeLabel(unit.station);
+  }
+  sel.tx = tx ? tx.tx_id : "";
+  sel.stl = stl ? stl.stl_id : "";
+  writeSelection(sel);
+  renderShell();
+}
+
+function bindShellEvents() {
+  if (shellBound) return;
+  shellBound = true;
+  document.getElementById("group-location")?.addEventListener("click", () => setGroup("location"));
+  document.getElementById("group-station")?.addEventListener("click", () => setGroup("station"));
+  document.getElementById("navigator")?.addEventListener("click", onNavClick);
+  document.getElementById("site-panel")?.addEventListener("click", onPanelClick);
+  document.getElementById("logs-link")?.addEventListener("click", (event) => {
+    if (event.currentTarget.getAttribute("aria-disabled") === "true") event.preventDefault();
+  });
+  window.addEventListener("popstate", () => renderShell());
+}
+
 
 function renderDetailMeters(tx) {
   const root = document.getElementById("meters");
@@ -434,14 +1112,31 @@ function renderDetailMeters(tx) {
       .join("") + controlBits;
 }
 
+function renderBreadcrumb(tx, elementId = "tx-breadcrumb") {
+  const el = document.getElementById(elementId);
+  if (!el || !tx) return;
+  const group = localStorage.getItem("asmg-group") === "station" ? "station" : "location";
+  const loc = placeLabel(tx.location);
+  const st = placeLabel(tx.station);
+  const params = new URLSearchParams();
+  params.set("group", group);
+  params.set("location", loc);
+  const locHref = `/?${params.toString()}`;
+  params.set("station", st);
+  const stHref = `/?${params.toString()}`;
+  el.innerHTML = `<a href="${locHref}">${escapeHtml(loc)}</a> / <a href="${stHref}">${escapeHtml(st)}</a> / <span>${escapeHtml(tx.name)}</span>`;
+}
+
 function renderDetail(tx) {
   detailModel = tx.model || "";
+  renderBreadcrumb(tx);
   document.getElementById("tx-name").textContent = tx.name;
   document.getElementById("tx-status").innerHTML = statusBadge(tx.status);
   document.getElementById("tx-meta").textContent = [
     tx.model.toUpperCase(),
     tx.host || "no host",
     tx.location,
+    tx.station,
     tx.local_remote_label,
   ]
     .filter(Boolean)
@@ -655,6 +1350,8 @@ function renderAlertsForm(alerts) {
     field("Email to (comma-separated)", "email_to", (a.email_to || []).join(", ")),
     field("Cooldown (minutes)", "cooldown_minutes", a.cooldown_minutes ?? 30, "number", "min=1"),
     field("Unreachable polls", "unreachable_polls", a.unreachable_polls ?? 3, "number", "min=1"),
+    field("Email after alarm holds (seconds)", "alert_delay_seconds", a.alert_delay_seconds ?? 60, "number", "min=0"),
+    field("Recovered after clear for (seconds)", "clear_delay_seconds", a.clear_delay_seconds ?? 120, "number", "min=0"),
     checkbox("Alert on unreachable", "on_unreachable", a.on_unreachable !== false),
     checkbox("Alert on RF off", "on_rf_off", a.on_rf_off !== false),
     checkbox("Alert on TX alarms", "on_tx_alarms", a.on_tx_alarms !== false),
@@ -688,6 +1385,7 @@ function emptyTx() {
     http_username: "",
     http_password: "",
     location: "",
+    station: "",
     alerts: {},
   };
 }
@@ -710,7 +1408,7 @@ function renderTxEditor(transmitters) {
           <label class="form-field">
             <span>Model</span>
             <select name="tx.${idx}.model">
-              ${["vs300", "vx", "aat", "flexiva", "crown"]
+              ${["vs300", "vx", "aat", "flexiva", "crown", "nxlink", "z5"]
                 .map(
                   (m) =>
                     `<option value="${m}" ${String(tx.model || "").toLowerCase() === m ? "selected" : ""}>${m}</option>`
@@ -720,6 +1418,7 @@ function renderTxEditor(transmitters) {
           </label>
           ${field("Host", `tx.${idx}.host`, tx.host || "")}
           ${field("Location", `tx.${idx}.location`, tx.location || "")}
+          ${field("Station", `tx.${idx}.station`, tx.station || "")}
           ${field("SNMP community", `tx.${idx}.snmp_community`, tx.snmp_community || "public")}
           ${field("SNMP port", `tx.${idx}.snmp_port`, tx.snmp_port ?? 161, "number")}
           ${field("HTTP port", `tx.${idx}.http_port`, tx.http_port ?? 80, "number")}
@@ -777,6 +1476,7 @@ function collectConfigFromForm() {
       model: String(readInput(`tx.${idx}.model`, card) || "vs300").trim(),
       host: String(readInput(`tx.${idx}.host`, card) || "").trim(),
       location: String(readInput(`tx.${idx}.location`, card) || "").trim(),
+      station: String(readInput(`tx.${idx}.station`, card) || "").trim(),
       snmp_community: String(readInput(`tx.${idx}.snmp_community`, card) || "public"),
       snmp_port: Number(readInput(`tx.${idx}.snmp_port`, card) || 161),
       http_port: Number(readInput(`tx.${idx}.http_port`, card) || 80),
@@ -809,6 +1509,8 @@ function collectConfigFromForm() {
         .filter(Boolean),
       cooldown_minutes: Number(readInput("cooldown_minutes") || 30),
       unreachable_polls: Number(readInput("unreachable_polls") || 3),
+      alert_delay_seconds: Number(readInput("alert_delay_seconds") ?? 60),
+      clear_delay_seconds: Number(readInput("clear_delay_seconds") ?? 120),
       on_unreachable: !!readInput("on_unreachable"),
       on_rf_off: !!readInput("on_rf_off"),
       on_tx_alarms: !!readInput("on_tx_alarms"),
@@ -880,15 +1582,28 @@ async function initFleetPage() {
   document.getElementById("test-email-btn")?.addEventListener("click", () => {
     sendTestEmail().catch(console.error);
   });
-  await loadFleet(false);
-  setInterval(() => loadFleet(false).catch(console.error), 15000);
+  bindShellEvents();
+  if (!new URLSearchParams(window.location.search).get("group")) {
+    writeSelection(readSelection(), true);
+  }
+  try {
+    shell.controls = await fetchJson("/api/controls/status");
+  } catch {
+    shell.controls = { enabled: false };
+  }
+  await loadFleet();
+  setInterval(() => loadFleet().catch(console.error), 15000);
 }
 
 async function initWallPage() {
   tickWallClock();
   setInterval(tickWallClock, 1000);
-  await loadFleet(true);
-  setInterval(() => loadFleet(true).catch(console.error), 10000);
+  bindShellEvents();
+  if (!new URLSearchParams(window.location.search).get("group")) {
+    writeSelection(readSelection(), true);
+  }
+  await loadFleet();
+  setInterval(() => loadFleet().catch(console.error), 10000);
 }
 
 function modelFamilyForControls(model) {
@@ -899,6 +1614,8 @@ function modelFamilyForControls(model) {
     return "crown";
   }
   if (m.startsWith("vx")) return "vx";
+  if (m.includes("nxlink") || m.includes("virtuoso")) return "nxlink";
+  if (isZ5Model(m)) return "z5";
   return "vs300";
 }
 
@@ -940,15 +1657,31 @@ async function setupRfControls(tx) {
       : "Set a controls password in Settings before using RF buttons.";
   }
 
+  const raiseBtn = document.getElementById("rf-raise-btn");
+  const lowerBtn = document.getElementById("rf-lower-btn");
+  if (raiseBtn) raiseBtn.hidden = !actions.includes("power_raise");
+  if (lowerBtn) lowerBtn.hidden = !actions.includes("power_lower");
+
   const busy = (flag) => {
     onBtn.disabled = flag || !actions.includes("rf_on") || !status.password_configured;
     offBtn.disabled = flag || !actions.includes("rf_off") || !status.password_configured;
+    if (raiseBtn) raiseBtn.disabled = flag || !actions.includes("power_raise") || !status.password_configured;
+    if (lowerBtn) lowerBtn.disabled = flag || !actions.includes("power_lower") || !status.password_configured;
   };
   busy(false);
 
+  const LABELS = {
+    rf_on: family === "z5" ? "ON (high power)" : "RF ON",
+    rf_off: "RF OFF",
+    power_raise: "POWER RAISE",
+    power_lower: "POWER LOWER",
+  };
   const run = async (action) => {
-    const label = action === "rf_on" ? "RF ON" : "RF OFF";
+    const label = LABELS[action] || action;
     if (!window.confirm(`Confirm ${label} on ${tx.name}?`)) return;
+    // Z5 bridge spec: OFF needs a second confirm.
+    if (action === "rf_off" && family === "z5" &&
+        !window.confirm(`Second confirm: turn ${tx.name} OFF? This takes the station off the air.`)) return;
     const password = window.prompt("Controls password:");
     if (password == null) return;
     busy(true);
@@ -975,6 +1708,8 @@ async function setupRfControls(tx) {
 
   onBtn.onclick = () => run("rf_on").catch(console.error);
   offBtn.onclick = () => run("rf_off").catch(console.error);
+  if (raiseBtn) raiseBtn.onclick = () => run("power_raise").catch(console.error);
+  if (lowerBtn) lowerBtn.onclick = () => run("power_lower").catch(console.error);
 }
 
 async function initDetailPage() {
@@ -1040,6 +1775,7 @@ function emptyStl() {
     snmp_community: "public",
     snmp_port: 161,
     location: "",
+    station: "",
     related_tx_id: "",
     http_password: "",
     alerts: {},
@@ -1072,13 +1808,17 @@ function renderStlEditor(devices) {
             <select name="stl.${idx}.model">
               <option value="hdlink" ${model === "hdlink" ? "selected" : ""}>HD Link</option>
               <option value="iplink" ${model === "iplink" ? "selected" : ""}>IP Link</option>
+              <option value="iplink200n" ${model === "iplink200n" ? "selected" : ""}>IP Link 200n</option>
               <option value="comrex" ${model === "comrex" ? "selected" : ""}>Comrex</option>
               <option value="briclink" ${model === "briclink" ? "selected" : ""}>BRIC-Link</option>
               <option value="instream" ${model === "instream" ? "selected" : ""}>Instream</option>
+              <option value="inovonics531" ${model === "inovonics531" ? "selected" : ""}>Inovonics 531N</option>
+              <option value="gpsclock" ${model === "gpsclock" ? "selected" : ""}>GPS clock (NTP)</option>
             </select>
           </label>
           ${field("Host", `stl.${idx}.host`, device.host || "")}
           ${field("Location", `stl.${idx}.location`, device.location || "")}
+          ${field("Station", `stl.${idx}.station`, device.station || "")}
           ${field("SNMP community", `stl.${idx}.snmp_community`, device.snmp_community || "", "password")}
           ${field("SNMP port", `stl.${idx}.snmp_port`, device.snmp_port ?? 161, "number")}
           ${field("Web password", `stl.${idx}.http_password`, device.http_password || "", "password")}
@@ -1114,6 +1854,7 @@ function collectStlFromForm() {
       model: String(readInput(`stl.${idx}.model`, card) || "hdlink").trim(),
       host: String(readInput(`stl.${idx}.host`, card) || "").trim(),
       location: String(readInput(`stl.${idx}.location`, card) || "").trim(),
+      station: String(readInput(`stl.${idx}.station`, card) || "").trim(),
       snmp_community: String(readInput(`stl.${idx}.snmp_community`, card) || "public"),
       snmp_port: Number(readInput(`stl.${idx}.snmp_port`, card) || 161),
       http_password: String(readInput(`stl.${idx}.http_password`, card) || ""),
@@ -1213,6 +1954,7 @@ async function loadStlList() {
 }
 
 function renderStlDetail(device) {
+  renderBreadcrumb(device, "stl-breadcrumb");
   const title = document.getElementById("stl-title");
   if (title) title.textContent = device.name;
   const sub = document.getElementById("stl-subtitle");
@@ -1221,6 +1963,7 @@ function renderStlDetail(device) {
       device.model_label || device.model,
       device.host,
       device.location,
+      device.station,
       device.link_label || device.link_state,
     ]
       .filter(Boolean)

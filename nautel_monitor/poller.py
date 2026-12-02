@@ -8,6 +8,8 @@ import time
 from typing import Callable
 
 from .aat_client import poll_aat
+from .nxlink_client import poll_nxlink
+from .z5_client import poll_z5
 from .alerts import AlertEngine
 from .crown_client import poll_crown
 from .flexiva_client import poll_flexiva
@@ -121,6 +123,7 @@ class FleetPoller:
                 name=tx.name,
                 model=tx.model,
                 location=tx.location,
+                station=tx.station,
                 error="Host IP not configured",
             )
             self.history.maybe_save(reading)
@@ -150,6 +153,25 @@ class FleetPoller:
                 )
             return reading
 
+        if tx.is_nxlink:
+            reading = poll_nxlink(tx, timeout=max(5.0, self.config.snmp_timeout_seconds))
+            self.history.maybe_save(reading)
+            if self.alerts:
+                self.alerts.on_reading(
+                    reading, configured=True, overrides=tx.alert_overrides
+                )
+            return reading
+
+        if tx.is_z5:
+            # Spec: 3 s timeout; a silent bridge reads as offline, never off-air.
+            reading = poll_z5(tx, timeout=min(3.0, self.config.snmp_timeout_seconds))
+            self.history.maybe_save(reading)
+            if self.alerts:
+                self.alerts.on_reading(
+                    reading, configured=True, overrides=tx.alert_overrides
+                )
+            return reading
+
         if tx.is_crown:
             reading = poll_crown(tx, timeout=max(8.0, self.config.snmp_timeout_seconds))
             self.history.maybe_save(reading)
@@ -170,6 +192,7 @@ class FleetPoller:
                 name=tx.name,
                 model=tx.model,
                 location=tx.location,
+                station=tx.station,
                 error=str(error),
             )
             self.history.maybe_save(reading)
@@ -192,6 +215,7 @@ class FleetPoller:
                 name=tx.name,
                 model=tx.model,
                 location=tx.location,
+                station=tx.station,
                 error=str(error),
                 oid_total=len(oids),
             )
@@ -256,6 +280,7 @@ class FleetPoller:
             name=tx.name,
             model=tx.model,
             location=tx.location,
+            station=tx.station,
             fwd_pwr_w=_as_float(values.get("fwd_pwr_w")),
             rfl_pwr_w=_as_float(values.get("rfl_pwr_w")),
             vswr=_as_float(values.get("vswr")),
@@ -323,6 +348,7 @@ class FleetPoller:
             name=tx.name,
             model=tx.model,
             location=tx.location,
+            station=tx.station,
             error="Waiting for first poll" if tx.configured else "Host IP not configured",
         )
 

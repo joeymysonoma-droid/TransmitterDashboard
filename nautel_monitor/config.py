@@ -12,11 +12,16 @@ import yaml
 from .models import (
     AAT_MODELS,
     CROWN_MODELS,
+    NXLINK_MODELS,
+    Z5_MODELS,
     FLEXIVA_MODELS,
     BRICLINK_MODELS,
     COMREX_MODELS,
     HDLINK_MODELS,
     IPLINK_MODELS,
+    IPLINK200N_MODELS,
+    INOVONICS531_MODELS,
+    GPSCLOCK_MODELS,
     INSTREAM_MODELS,
     AlertConfig,
     AppConfig,
@@ -39,8 +44,17 @@ ALLOWED_MODELS = frozenset(
         *FLEXIVA_MODELS,
         *AAT_MODELS,
         *CROWN_MODELS,
+        *NXLINK_MODELS,
+        *Z5_MODELS,
     }
 )
+
+
+def _int_or(value: Any, default: int) -> int:
+    """Like int(value or default) but keeps an explicit 0."""
+    if value is None or value == "":
+        return default
+    return max(0, int(value))
 
 
 def _optional_bool(value: Any) -> bool | None:
@@ -53,9 +67,12 @@ STL_MODELS = frozenset(
     {
         *HDLINK_MODELS,
         *IPLINK_MODELS,
+        *IPLINK200N_MODELS,
         *COMREX_MODELS,
         *BRICLINK_MODELS,
         *INSTREAM_MODELS,
+        *INOVONICS531_MODELS,
+        *GPSCLOCK_MODELS,
     }
 )
 
@@ -71,6 +88,7 @@ def _stl_from_dict(raw: dict[str, Any]) -> StlDeviceConfig:
         snmp_community=str(raw.get("snmp_community") or "public"),
         snmp_port=int(raw.get("snmp_port") or 161),
         location=str(raw.get("location") or ""),
+        station=str(raw.get("station") or ""),
         alert_overrides=dict(overrides) if isinstance(overrides, dict) else {},
         related_tx_id=str(raw.get("related_tx_id") or "").strip(),
         http_password=str(raw.get("http_password") or ""),
@@ -96,6 +114,7 @@ def _tx_from_dict(raw: dict[str, Any]) -> TransmitterConfig:
         http_username=str(raw.get("http_username") or raw.get("username") or ""),
         http_password=str(raw.get("http_password") or raw.get("password") or ""),
         location=str(raw.get("location") or ""),
+        station=str(raw.get("station") or ""),
         alert_overrides=dict(overrides) if isinstance(overrides, dict) else {},
         controls_enabled=_optional_bool(controls_enabled),
         controls_password=controls_password,
@@ -133,6 +152,8 @@ def _alerts_from_dict(raw: dict[str, Any] | None) -> AlertConfig:
         email_to=_email_list(data.get("email_to")),
         cooldown_minutes=int(data.get("cooldown_minutes") or 30),
         unreachable_polls=int(data.get("unreachable_polls") or 3),
+        alert_delay_seconds=_int_or(data.get("alert_delay_seconds"), 60),
+        clear_delay_seconds=_int_or(data.get("clear_delay_seconds"), 120),
         on_unreachable=bool(data.get("on_unreachable", True)),
         on_rf_off=bool(data.get("on_rf_off", True)),
         on_tx_alarms=bool(data.get("on_tx_alarms", True)),
@@ -203,6 +224,8 @@ def _alerts_to_dict(alerts: AlertConfig) -> dict[str, Any]:
         "email_to": list(alerts.email_to),
         "cooldown_minutes": alerts.cooldown_minutes,
         "unreachable_polls": alerts.unreachable_polls,
+        "alert_delay_seconds": alerts.alert_delay_seconds,
+        "clear_delay_seconds": alerts.clear_delay_seconds,
         "on_unreachable": alerts.on_unreachable,
         "on_rf_off": alerts.on_rf_off,
         "on_tx_alarms": alerts.on_tx_alarms,
@@ -230,6 +253,7 @@ def _stl_to_dict(device: StlDeviceConfig) -> dict[str, Any]:
         "snmp_community": device.snmp_community,
         "snmp_port": device.snmp_port,
         "location": device.location,
+        "station": device.station,
     }
     if device.http_password:
         payload["http_password"] = device.http_password
@@ -252,6 +276,7 @@ def _tx_to_dict(tx: TransmitterConfig) -> dict[str, Any]:
         "http_username": tx.http_username,
         "http_password": tx.http_password,
         "location": tx.location,
+        "station": tx.station,
     }
     if tx.snmp_write_community:
         payload["snmp_write_community"] = tx.snmp_write_community
@@ -395,6 +420,7 @@ def merge_secrets(incoming: AppConfig, existing: AppConfig) -> AppConfig:
                 http_username=tx.http_username,
                 http_password=password,
                 location=tx.location,
+                station=tx.station,
                 alert_overrides=dict(tx.alert_overrides),
                 controls_enabled=tx.controls_enabled,
                 controls_password=ctrl_password,
@@ -421,6 +447,7 @@ def merge_secrets(incoming: AppConfig, existing: AppConfig) -> AppConfig:
                 snmp_community=community,
                 snmp_port=device.snmp_port,
                 location=device.location,
+                station=device.station,
                 alert_overrides=dict(device.alert_overrides),
                 related_tx_id=device.related_tx_id,
                 http_password=http_password,
@@ -446,6 +473,8 @@ def merge_secrets(incoming: AppConfig, existing: AppConfig) -> AppConfig:
         email_to=incoming.alerts.email_to,
         cooldown_minutes=incoming.alerts.cooldown_minutes,
         unreachable_polls=incoming.alerts.unreachable_polls,
+        alert_delay_seconds=incoming.alerts.alert_delay_seconds,
+        clear_delay_seconds=incoming.alerts.clear_delay_seconds,
         on_unreachable=incoming.alerts.on_unreachable,
         on_rf_off=incoming.alerts.on_rf_off,
         on_tx_alarms=incoming.alerts.on_tx_alarms,

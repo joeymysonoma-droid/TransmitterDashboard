@@ -1,0 +1,359 @@
+-- INOVONICS MODEL 531 SMIV2 SPECIFICATION MIB
+
+INOVONICS-MODEL531-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+   MODULE-IDENTITY,enterprises,
+   NOTIFICATION-TYPE                        	FROM SNMPv2-SMI
+   DisplayString                                FROM SNMPv2-TC
+   OBJECT-TYPE                                  FROM RFC-1212
+   TEXTUAL-CONVENTION							FROM SNMPv2-TC;
+
+model531 MODULE-IDENTITY
+    LAST-UPDATED "201405050000Z"
+    ORGANIZATION "Inovonics, Inc."
+    CONTACT-INFO
+                  "www.inovonicsbroadcast.com"
+    DESCRIPTION
+        "The MIB for the Model 531N AARON FM Modulation Analyzer."
+
+	REVISION 	"201405050000Z"
+	DESCRIPTION
+        "First MIB version."
+    ::= { InovonicsBroadcast 531 }   
+   
+InovonicsBroadcast          OBJECT IDENTIFIER ::=  { enterprises 42111 }
+trapNotifications			OBJECT IDENTIFIER ::=  { model531 0 }
+product                     OBJECT IDENTIFIER ::=  { model531 1 }
+alarms                      OBJECT IDENTIFIER ::=  { model531 2 }
+nowPlaying                  OBJECT IDENTIFIER ::=  { model531 3 }
+meters		                OBJECT IDENTIFIER ::=  { model531 4 }
+rds							OBJECT IDENTIFIER ::=  { model531 5 }
+
+  -- ON-OFF          ::=   INTEGER { ON(1), OFF(0) }
+	
+audioLossTrap NOTIFICATION-TYPE
+	OBJECTS { audio_loss }
+	STATUS current
+	DESCRIPTION 
+		"This trap occurs if there is an audio loss alarm."
+	::= {trapNotifications 1}
+	
+lowSignalTrap NOTIFICATION-TYPE
+	OBJECTS { low_signal }
+	STATUS current
+	DESCRIPTION 
+		"This trap occurs if there is a low signal alarm."
+	::= {trapNotifications 2}
+	
+multipathTrap NOTIFICATION-TYPE
+	OBJECTS { multipath }
+	STATUS current
+	DESCRIPTION 
+		"This trap occurs if there is a multipath alarm."
+	::= {trapNotifications 3}
+	
+peakTrap NOTIFICATION-TYPE
+	OBJECTS { peak }
+	STATUS current
+	DESCRIPTION 
+		"This trap occurs if there is a peak alarm."
+	::= {trapNotifications 4}	
+   
+version    OBJECT-TYPE
+   SYNTAX DisplayString
+   MAX-ACCESS read-only
+   STATUS current
+   DESCRIPTION
+      "Current firmware version"
+   ::= { product 1 }
+   
+date    OBJECT-TYPE
+   SYNTAX DisplayString
+   MAX-ACCESS read-only
+   STATUS current
+   DESCRIPTION
+      "Date of firmware version"
+   ::= { product 2 }
+   
+audioLoss OBJECT-TYPE
+    SYNTAX INTEGER { Off (0), On (1) }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION 
+        "Status of the audio loss alarm"
+    ::= { alarms 1 }
+    
+lowSignal OBJECT-TYPE
+    SYNTAX INTEGER { Off (0), On (1) }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Status of the low signal alarm"
+    ::= { alarms 2 }
+
+multipath OBJECT-TYPE
+   SYNTAX INTEGER { Off (0), On (1) }
+   MAX-ACCESS read-only
+   STATUS current
+   DESCRIPTION
+      "Status of the multipath alarm"
+   ::= { alarms 3 }
+   
+peak OBJECT-TYPE
+   SYNTAX INTEGER { Off (0), On (1) }
+   MAX-ACCESS read-only
+   STATUS current
+   DESCRIPTION
+      "Status of the peak alarm"
+   ::= { alarms 4 }
+
+frequency OBJECT-TYPE
+    SYNTAX  INTEGER (760..1081)
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+        "Currently tuned frequency, in 100kHz steps. Can be set
+		between 760 and 1081."
+    ::= { nowPlaying 1 }
+	
+preset OBJECT-TYPE
+    SYNTAX  INTEGER (1..6)
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+        "Currently selected preset. A value of 0 means a 
+		preset is not selected. A preset can be selected
+		by setting 1-6."
+    ::= { nowPlaying 2 }
+	
+deeemphasis OBJECT-TYPE
+    SYNTAX INTEGER { Off (0), On (1) }
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+        "De-emphasis is turned on or off. Can also be set."
+    ::= { nowPlaying 3 }
+
+stereo OBJECT-TYPE
+    SYNTAX INTEGER { Mono(0), Stereo(1) }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Shows if the recieved signal is mono or stereo."
+    ::= { nowPlaying 4 }
+	
+mono OBJECT-TYPE
+    SYNTAX INTEGER { Off (0), On (1) }
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+        "Shows if the reciever is set to forced mono reception."
+    ::= { nowPlaying 5 }
+	
+audioLossTimer OBJECT-TYPE
+    SYNTAX  INTEGER (5...120)
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+        "This is the time in seconds the audio must be below
+		-10dB before an audio loss alarm will trigger."
+    ::= { nowPlaying 6 }
+
+peakSet OBJECT-TYPE
+    SYNTAX  INTEGER (95...120)
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+        "This sets the modulation % threshold to trigger
+		a peak alarm."
+    ::= { nowPlaying 7 }
+	
+modulationMode OBJECT-TYPE
+    SYNTAX  INTEGER { Total/Peak (0),Pos. Dev. (1),Neg. Dev. (2), Pilot (3) }
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+        "This sets the metering mode for modulation measurements.
+		0 = Total/Peak modulation, 1 = Positive Deviation,
+		2 = Negative Deviation"
+    ::= { meters 1 }
+		
+mod OBJECT-TYPE
+    SYNTAX  INTEGER
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "This shows the modulation in percent. Its value depends on
+		the modulation mode."
+    ::= { meters 2 }
+	
+modPeak OBJECT-TYPE
+    SYNTAX  INTEGER
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "This shows the peak modulation in percent. Only valid
+		if modulationMode is 0-2."
+    ::= { meters 3 }	
+	
+demodulationMode OBJECT-TYPE
+    SYNTAX  INTEGER { Left/Right (0),L+R/L-R (1),AM noise (2) }
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+        "This sets the metering mode for demodulation measurements.
+		0 = Left/Right, 1 = L+R/L-R, 2 = AM noise."
+    ::= { meters 4 }
+		
+demodLeft OBJECT-TYPE
+    SYNTAX  INTEGER
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "This represents different things based on the demoduation mode:
+		Left, L+R, or AM Noise."
+    ::= { meters 5 }
+		
+demodRight OBJECT-TYPE
+    SYNTAX  INTEGER
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "This represents different things based on the demoduation mode:
+		Right, L-R, or AM Noise."
+    ::= { meters 6 }		
+		
+subcarrierMode OBJECT-TYPE
+    SYNTAX  INTEGER { 38kHz (0),57kHz (1),67kHz (2),92kHz (3) }
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+        "This sets which subcarrier to monitor.
+		0 = 38kHz, 1 = 57kHz, 2 = 67kHz, 3 = 92kHz"
+    ::= { meters 7 }
+		
+subcarrier OBJECT-TYPE
+    SYNTAX  INTEGER
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "This shows the subcarrier injection level 
+		determined by the subcarrier mode, in tenths 
+		of a percent (EX. 100 is 10.0%)."
+    ::= { meters 8 }
+					
+pilot OBJECT-TYPE
+    SYNTAX  INTEGER
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "This shows the pilot modulation in tenths of a percent
+		(EX. 100 is 10.0%)."
+    ::= { meters 9 }	
+	
+multipathLevel OBJECT-TYPE
+    SYNTAX  INTEGER (0...8)
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "This shows the amount of multipath, between 0-8."
+    ::= { meters 10 }
+			
+signalLevel OBJECT-TYPE
+    SYNTAX  INTEGER (0...8)
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "This shows the signal level, between 0-8."
+    ::= { meters 11 }
+	
+pi OBJECT-TYPE
+    SYNTAX  DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "PI (Program Identification)"
+    ::= { rds 1 }
+	
+call OBJECT-TYPE
+    SYNTAX  DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Callsign"
+    ::= { rds 2 }
+	
+ps OBJECT-TYPE
+    SYNTAX  DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "PS (Program Service)"
+    ::= { rds 3 }
+	
+rt OBJECT-TYPE
+    SYNTAX  DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "RT (Radio Text)"
+    ::= { rds 4 }
+	
+pty OBJECT-TYPE
+    SYNTAX  DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "PTY (Program Type)"
+    ::= { rds 5 }
+	
+ptyn OBJECT-TYPE
+    SYNTAX  DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "PTYN (Program Type Name)"
+    ::= { rds 6 }
+	
+time OBJECT-TYPE
+    SYNTAX  DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "RDS time"
+    ::= { rds 7 }
+	
+ms OBJECT-TYPE
+    SYNTAX  INTEGER { Speech (0), Music (1) }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Music/Speech flag"
+    ::= { rds 8 }
+	
+di OBJECT-TYPE
+    SYNTAX  INTEGER { Mono (0), Stereo (1) }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Mono/Stereo flag"
+    ::= { rds 9 }
+	
+tp OBJECT-TYPE
+    SYNTAX  INTEGER { Off (0), On (1) }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Traffic Programming flag"
+    ::= { rds 10 }
+	
+ta OBJECT-TYPE
+    SYNTAX  INTEGER { Off (0), On (1) }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Traffic Alert flag"
+    ::= { rds 11 }	
+	
+END   

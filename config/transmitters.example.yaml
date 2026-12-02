@@ -25,6 +25,8 @@ alerts:
   email_to: []                 # e.g. ["you@sonoma.com"]
   cooldown_minutes: 30
   unreachable_polls: 3         # polls before offline alert
+  alert_delay_seconds: 60      # email only after an alarm holds this long
+  clear_delay_seconds: 120     # alarm must stay clear this long to count as recovered
   on_unreachable: true
   on_rf_off: true
   on_tx_alarms: true
@@ -49,6 +51,7 @@ transmitters:
     snmp_community: public
     snmp_port: 161
     location: "Mt. Taylor"
+    station: "KZST"
     alerts:
       forward_min_w: 12         # ~24 W normal
       reflected_w: 2.0
@@ -62,6 +65,7 @@ transmitters:
     snmp_community: public
     snmp_port: 161
     location: "Mt. Taylor"
+    station: "KJZY"
     alerts:
       forward_min_w: 12
       reflected_w: 2.0
@@ -77,6 +81,7 @@ transmitters:
     http_username: admin
     http_password: resRad10
     location: "Mt. Taylor"
+    station: "KJZY"
     alerts:
       forward_min_w: 1000       # ~3.6 kW normal
       reflected_w: 150.0
@@ -90,6 +95,7 @@ transmitters:
     snmp_community: public
     snmp_port: 161
     location: "Mt. Taylor"
+    station: "KZST"
     alerts:
       forward_min_w: 40         # ~58 W normal
       reflected_w: 5.0
@@ -104,6 +110,7 @@ transmitters:
     http_username: gates
     http_password: gates
     location: "Mt. Taylor"
+    station: "The Bull"
     alerts:
       forward_min_w: 200        # ~490 W observed
       reflected_w: 25.0
@@ -117,11 +124,26 @@ transmitters:
     http_username: Admin
     http_password: admin
     location: ""
+    station: "KSRO"
     alerts:
       forward_min_w: 150        # ~250 W observed (H03)
       reflected_w: 20.0
       vswr: 1.5
       heatsink_c: 70.0
+
+  # Harris Z5 via the z5-bridge Pi on TB1. host = the Pi. http_password =
+  # bridge API token (z5ctl token), only needed once bridge commands are on.
+  - id: kzst-z5
+    name: "KZST Z5 Main"
+    model: z5
+    host: ""                  # TODO: Pi IP at Mt. Taylor
+    http_port: 8080
+    http_password: ""
+    location: "Mt. Taylor"
+    station: "KZST"
+    controls_enabled: false   # bridge ships monitor-only (Phase 1)
+    alerts:
+      forward_min_w: 500      # matches the bridge's on_air_floor_kw
 
   - id: vx25
     name: "VX2.5"
@@ -130,6 +152,7 @@ transmitters:
     snmp_community: public
     snmp_port: 161
     location: ""
+    station: ""
 
   - id: vx2
     name: "KVRV Main"
@@ -138,14 +161,15 @@ transmitters:
     snmp_community: public
     snmp_port: 161
     location: "Mt Jackson"
+    station: "KVRV"
     alerts:
       forward_min_w: 1000      # ~1.8 kW observed
       reflected_w: 80.0
       vswr: 1.5
       heatsink_c: 85.0
 
-# STL links are a separate device class. They do not appear on the
-# transmitter fleet and they are not stored in transmitter history.
+# STL links are a separate device class. They show under their station
+# in the fleet navigator and are not stored in transmitter history.
 # Read-only SNMPv2c only. Do not point these at Flexiva enterprise
 # 1.3.6.1.4.1.43768. Hosts below are documentation placeholders.
 # stl_devices:
@@ -156,6 +180,7 @@ transmitters:
 #     snmp_community: public
 #     snmp_port: 161
 #     location: "Studio"
+#     station: "KZST"
 #     related_tx_id: ""
 #     alerts:
 #       error_rate: null

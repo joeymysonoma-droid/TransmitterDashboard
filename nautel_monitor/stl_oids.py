@@ -87,5 +87,62 @@ IP_METER_COLUMNS: tuple[tuple[int, str, str, str, str, bool], ...] = (
     (138, "stream_level", "Level", "", "stream", True),
 )
 IP_ENABLED_COLUMN = 3
+
+# IP Link 200n (firmware 1.0.x) uses the GatesAir enterprise
+# 1.3.6.1.4.1.43768 (iplink200n = .3.2.9.1), unlike the IP Link 200 above.
+# Source: INTRAPLEX-IPLINK200N-MIB-STREAMS.MIB (2024-10-03) in mibs/.
+# Rows are indexed by stream id. Only these read-only columns are polled.
+N200_ROOT = "1.3.6.1.4.1.43768.3.2.9.1"
+N200_STREAM_CONFIG = f"{N200_ROOT}.2.1.1.1"
+N200_STREAM_STATUS = f"{N200_ROOT}.2.1.3.1"
+N200_NAME_COLUMN = f"{N200_STREAM_CONFIG}.3"  # stream name
+N200_DIRECTION_COLUMN = 4  # config table: 0 unused, 1 receive, 2 transmit
+N200_CONNECTION_COLUMN = 2  # status table: 0 out of service, 1 in service
+N200_UPTIME_COLUMN = 3  # status table: "2 d 9 h 59 m 43 s"
+N200_RTP_STATE_COLUMN = 5  # status table: iplink200nStreamStatusRtpState
+N200_RATE_COLUMN = 6  # status table: "1615 kbps"
+N200_RTP_UP = 1
+
+# Inovonics 531N FM modulation monitor. Source: INOVONICS-MODEL531-MIB.mib
+# (2014-05-05) in mibs/. Scalars end in .0. Read-only GETs only: several
+# objects (frequency, preset, modes) are read-write on the unit.
+I531_ROOT = "1.3.6.1.4.1.42111.531"
+I531_ALARMS = {  # 0 off, 1 on
+    "audio_loss": (f"{I531_ROOT}.2.1.0", "Audio loss"),
+    "low_signal": (f"{I531_ROOT}.2.2.0", "Low signal"),
+    "multipath": (f"{I531_ROOT}.2.3.0", "Multipath"),
+    "peak": (f"{I531_ROOT}.2.4.0", "Peak modulation"),
+}
+I531_FREQUENCY = f"{I531_ROOT}.3.1.0"  # 100 kHz steps: 1027 = 102.7 MHz
+I531_STEREO = f"{I531_ROOT}.3.4.0"  # 0 mono, 1 stereo
+I531_PEAK_SET = f"{I531_ROOT}.3.7.0"  # peak alarm threshold, %
+I531_MOD_MODE = f"{I531_ROOT}.4.1.0"  # 0 total/peak, 1 +dev, 2 -dev, 3 pilot
+I531_MOD = f"{I531_ROOT}.4.2.0"  # %
+I531_MOD_PEAK = f"{I531_ROOT}.4.3.0"  # %, valid for mode 0-2
+I531_DEMOD_MODE = f"{I531_ROOT}.4.4.0"  # 0 L/R, 1 L+R/L-R, 2 AM noise
+I531_DEMOD_LEFT = f"{I531_ROOT}.4.5.0"
+I531_DEMOD_RIGHT = f"{I531_ROOT}.4.6.0"
+I531_SUBCARRIER = f"{I531_ROOT}.4.8.0"  # tenths of a percent
+I531_PILOT = f"{I531_ROOT}.4.9.0"  # tenths of a percent
+I531_MULTIPATH = f"{I531_ROOT}.4.10.0"  # 0-8
+I531_SIGNAL = f"{I531_ROOT}.4.11.0"  # 0-8
+I531_RDS_CALL = f"{I531_ROOT}.5.2.0"
+I531_RDS_PS = f"{I531_ROOT}.5.3.0"
+N200_RTP_STATES = {
+    0: "not in use",
+    1: "up",
+    2: "down, no route",
+    3: "down, WAN",
+    4: "down, packet loss",
+    5: "down, remote indication",
+    6: "down, no channel activity",
+    7: "down, AES unlocked",
+    8: "down, percent loss",
+    9: "send error",
+    10: "down, receive queue full",
+    11: "invalid configuration",
+    12: "packet loss threshold",
+    13: "SRT listening",
+}
 IP_CONNECTED_COLUMN = 123
 IP_UPTIME_COLUMN = 152

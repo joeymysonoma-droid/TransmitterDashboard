@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Transmitter Detail — ASMG TX Dashboard</title>
-  <link rel="stylesheet" href="/static/styles.css?v=13">
+  <link rel="stylesheet" href="/static/styles.css?v=16">
 </head>
 <body data-page="detail">
   <div class="container">
     <header>
       <div>
-        <div class="breadcrumb"><a href="/">← Fleet</a></div>
+        <div class="breadcrumb" id="tx-breadcrumb"><a href="/">Fleet</a></div>
         <h1 id="tx-name">Transmitter</h1>
         <p class="sub" id="tx-meta"></p>
       </div>
@@ -28,6 +28,8 @@
       <div class="actions">
         <button id="rf-on-btn" type="button" class="primary" disabled>RF On</button>
         <button id="rf-off-btn" type="button" class="danger" disabled>RF Off</button>
+        <button id="rf-raise-btn" type="button" disabled hidden>Raise</button>
+        <button id="rf-lower-btn" type="button" disabled hidden>Lower</button>
       </div>
       <p id="rf-controls-status" class="sub"></p>
     </section>
@@ -58,6 +60,6 @@
       </section>
     </div>
   </div>
-  <script src="/static/app.js?v=13"></script>
+  <script src="/static/app.js?v=16"></script>
 </body>
 </html>

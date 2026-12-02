@@ -9,20 +9,23 @@ from typing import Any
 from .aat_client import set_aat_rf
 from .crown_client import set_crown_rf
 from .flexiva_client import set_flexiva_rf
+from .z5_client import Z5BridgeError, send_z5_command
 from .models import (
     AppConfig,
     TransmitterConfig,
     TransmitterReading,
     is_aat_model,
+    is_nxlink_model,
     is_crown_model,
     is_flexiva_model,
+    is_z5_model,
 )
 from .oids import profile_for
 from .snmp_client import SnmpError, snmp_set
 
 logger = logging.getLogger(__name__)
 
-ACTIONS = frozenset({"rf_on", "rf_off"})
+ACTIONS = frozenset({"rf_on", "rf_off", "power_raise", "power_lower"})
 
 
 class ControlError(RuntimeError):
@@ -41,6 +44,10 @@ def model_family(model: str) -> str:
         return "aat"
     if is_crown_model(m):
         return "crown"
+    if is_z5_model(m):
+        return "z5"
+    if is_nxlink_model(m):
+        return "nxlink"  # monitor only: no RF control
     if m.startswith("vx"):
         return "vx"
     if m.startswith("vs"):
@@ -54,6 +61,9 @@ SUPPORTED_ACTIONS: dict[str, list[str]] = {
     "aat": ["rf_on", "rf_off"],
     "flexiva": ["rf_on", "rf_off"],
     "crown": ["rf_on", "rf_off"],
+    # Harris Z5 via the z5-bridge Pi. The bridge also gates commands
+    # (commands.enabled, token, client IP, REMOTE, rate limit).
+    "z5": ["rf_on", "rf_off", "power_raise", "power_lower"],
 }
 
 
@@ -65,7 +75,7 @@ def controls_status(config: AppConfig) -> dict[str, Any]:
         "password_required": True,
         "password_configured": password_set,
         "supported_actions_by_model": dict(SUPPORTED_ACTIONS),
-        "experimental": ["flexiva", "crown"],
+        "experimental": ["flexiva", "crown", "z5"],
         "note": (
             "RF controls default off. Enable in Settings, set a controls password, "
             "and confirm each command. Flexiva/Crown are experimental — do not "
@@ -148,6 +158,8 @@ def _dispatch(
     *,
     reading: TransmitterReading | None,
 ) -> str:
+    if tx.is_z5:
+        return _send_z5(tx, action, reading=reading)
     on = action == "rf_on"
     if tx.is_aat:
         return set_aat_rf(tx, on=on, timeout=config.snmp_timeout_seconds)
@@ -156,6 +168,19 @@ def _dispatch(
     if tx.is_crown:
         return set_crown_rf(tx, on=on, timeout=max(8.0, config.snmp_timeout_seconds))
     return _set_nautel_rf(config, tx, on=on, reading=reading)
+
+
+def _send_z5(tx: TransmitterConfig, action: str, *, reading: TransmitterReading | None) -> str:
+    if reading is not None and reading.status == "offline":
+        raise ControlError(f"{tx.name}: no telemetry from the Z5 bridge; command not sent")
+    if reading is not None and reading.local_remote is not None and reading.local_remote != 1:
+        raise ControlError(
+            f"{tx.name} is in LOCAL. Switch the Z5 to REMOTE before sending commands."
+        )
+    try:
+        return send_z5_command(tx, action)
+    except Z5BridgeError as error:
+        raise ControlError(str(error)) from error
 
 
 def _rf_oid_for(model: str) -> str:

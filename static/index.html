@@ -4,46 +4,63 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ASMG TX Dashboard</title>
-  <link rel="stylesheet" href="/static/styles.css?v=13">
+  <link rel="stylesheet" href="/static/styles.css?v=16">
 </head>
 <body data-page="fleet">
-  <div class="container">
-    <header>
-      <div>
-        <h1>ASMG TX Dashboard</h1>
-        <p class="sub">Nautel · AAT · GatesAir · Crown fleet status</p>
+  <div class="console">
+    <header class="console-bar">
+      <div class="brand">
+        <h1>ASMG TX</h1>
+        <p class="sub" id="updated"></p>
+      </div>
+      <div class="group-toggle" role="group" aria-label="Group transmitters">
+        <button id="group-location" type="button" class="active">By location</button>
+        <button id="group-station" type="button">By station</button>
       </div>
       <div class="actions">
-        <span id="updated" class="sub"></span>
-        <a class="btn" href="/wall">Wall view</a>
+        <a id="logs-link" class="btn disabled" href="#" aria-disabled="true">Logs</a>
+        <a class="btn" href="/api/history.csv?range=24h">Export fleet CSV</a>
+        <a id="wall-link" class="btn" href="/wall">Wall</a>
         <a class="btn" href="/stl">STL</a>
         <a class="btn" href="/settings">Settings</a>
-        <a class="btn" href="/api/history.csv?range=24h">Export fleet CSV</a>
         <button id="refresh-btn" class="primary" type="button">Poll now</button>
       </div>
     </header>
-
-    <section id="alert-banner" class="alert-banner" aria-live="polite">
-      <div class="alert-banner-top">
-        <h2>Active alerts</h2>
-        <div class="alert-banner-actions">
-          <button id="test-email-btn" type="button" title="Send a test email">Test email</button>
-        </div>
+    <div class="console-body">
+      <nav id="navigator" class="navigator" aria-label="Locations and stations"></nav>
+      <main id="site-panel" class="site-panel" aria-label="Site panel"></main>
+    </div>
+    <section id="alarm-console" class="alarm-console" aria-live="polite">
+      <div class="alarm-console-top">
+        <h2>Alarms</h2>
+        <span id="alarm-count" class="sub"></span>
+        <button id="test-email-btn" type="button">Test email</button>
       </div>
-      <ul id="alert-list"></ul>
+      <div class="alarm-table-wrap">
+        <table class="alarm-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Location</th>
+              <th>Station</th>
+              <th>Unit</th>
+              <th>Message</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="alert-list"></tbody>
+        </table>
+      </div>
       <details class="alert-history">
         <summary>Recent alert events</summary>
         <ul id="alert-events"></ul>
       </details>
     </section>
-
-    <section id="summary" class="summary" aria-label="Fleet summary"></section>
-    <section id="fleet" class="grid" aria-label="Transmitters"></section>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite">
     <div class="title" id="toast-title"></div>
     <div class="body" id="toast-body"></div>
   </div>
-  <script src="/static/app.js?v=13"></script>
+  <script src="/static/app.js?v=16"></script>
 </body>
 </html>

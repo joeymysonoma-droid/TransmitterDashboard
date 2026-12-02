@@ -17,6 +17,8 @@ from .models import NA_SENTINEL
 
 VS_CONTROLLER = "1.3.6.1.4.1.28142.1.300.256"
 VX_CONTROLLER = "1.3.6.1.4.1.28142.753915.1.365761128"
+# System interface board on VX150-VX2 (vxSib). VX3-VX6 use vxEcsib .675064144.
+VX_SIB = "1.3.6.1.4.1.28142.753915.1.672838144"
 
 
 def _scale(divisor: float) -> Callable[[int], float | None]:
@@ -123,6 +125,8 @@ VX_METERS: list[MeterOid] = [
     MeterOid("plus1_1_v", _oid(VX_CONTROLLER, 273), "+1.1V", "V", "supply", _scale(1000)),
     # Cooling / control
     MeterOid("heatsink_temp_c", _oid(VX_CONTROLLER, 4704), "Heatsink Temp", "°C", "cooling", _scale(10)),
+    # Air intake temp: the "transmitter temperature" on the VX front panel / web UI.
+    MeterOid("inlet_temp_c", _oid(VX_SIB, 270), "Intake Air Temp", "°C", "cooling", _scale(10)),
     MeterOid("rf_state", _oid(VX_CONTROLLER, 514), "RF State", "", "control", _identity),
     MeterOid("local_remote", _oid(VX_CONTROLLER, 8), "Local/Remote", "", "control", _identity),
 ]

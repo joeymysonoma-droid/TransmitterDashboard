@@ -4,9 +4,10 @@ Local web dashboard for **Nautel VS300 / VX**, **AAT FM**, **GatesAir Flexiva**,
 
 ## Features
 
-- Fleet cards: online / degraded / offline, RF state, forward/reflected power, VSWR, temp, alarm count
-- **STL page** (`/stl`): HD Link, IP Link, Comrex, BRIC-Link, and Inovonics Instream cards (link state, a few meters, alarm count). Not mixed into the transmitter fleet.
-- **Wall / TOC view** (`/wall`): large high-contrast cards for TV displays
+- **Fleet console** (`/`): navigator grouped **by location** or **by station** (toggle, remembered), channel strips with status lamps and meter bars (alert limits drawn as ticks), and an alarm table filtered to the current selection. Selection lives in the URL (`?group=&location=&station=&tx=&stl=`), so views can be bookmarked
+- STL links appear under their station in the navigator and console; they keep their own history table and alert keys
+- **STL page** (`/stl`): HD Link, IP Link, Comrex, BRIC-Link, and Inovonics Instream cards (link state, a few meters, alarm count)
+- **Wall / TOC view** (`/wall`): the same location/station grouping with large high-contrast strips for TV displays
 - **Settings** (`/settings`): edit transmitters, alerts, and RF control gating in the browser
 - Per-TX detail: grouped meters, active alarms, **model-aware** history charts (1h / 24h / 7d / 30d)
 - Alerts: dashboard banner + toast, **Ack / Snooze**, recent event history, optional SMTP email
@@ -40,7 +41,7 @@ python main.py --port 8090
 
 | Path | Description |
 |------|-------------|
-| `/` | Fleet overview (transmitters only) |
+| `/` | Fleet console (transmitters and STL links, grouped by location or station) |
 | `/wall` | TOC / wall display |
 | `/stl` | STL links (HD Link, IP Link, Comrex, BRIC-Link, Inovonics Instream) |
 | `/stl/{id}` | One STL link, numeric meter charts |
@@ -81,24 +82,36 @@ Flexiva FAX units expose live datapoints at `http://{host}/json` (same feed as t
 
 RF writes use GUI login + `/wssajax` and are **experimental** — do not test live until ready.
 
+### Harris Z5 (z5-bridge)
+
+The Z5 has no network port. A Raspberry Pi on its TB1 remote terminal strip runs z5-bridge (`install_z5_bridge.sh`), and the dashboard polls the Pi's `GET http://{host}:8080/status` with a 3-second timeout. Set `host` to the Pi's IP. `http_port` is the bridge port; the default `80` is treated as `8080`.
+
+- Forward power arrives in kW and is shown in W. VSWR is computed from forward and reflected power; the Z5 doesn't report it.
+- RF state is the bridge's `on_air` (ON HIGH or ON LOW, not muted, forward power above the floor). LOCAL/REMOTE comes from `remote_enabled`.
+- Alarms: Summary Fault, VSWR Fault, PA Fault, Power Low, plus Muted.
+- If the Pi doesn't answer, or answers 503 "no telemetry", the card is **offline** with no RF state, so it raises the unreachable alert and never the RF-off alert.
+
+Commands (bridge Phase 2) are ON (high power), OFF, Raise and Lower. Put the bridge API token (`z5ctl token` on the Pi) in `http_password`, add the dashboard server's IP to the bridge's `commands.allowed_clients`, and set `commands.enabled: true` on the Pi. The dashboard's own controls gate and password still apply, the Z5 must be in REMOTE, and OFF asks for a second confirm. The bridge logs every command and refuses them while it's in Phase 1.
+
 ## Config
 
 | Field | Description |
 |-------|-------------|
 | `id` | Stable ID used in URLs and history |
 | `name` | Display name |
-| `model` | `vs300`, `vx`, `aat`, `flexiva`, or `crown` |
+| `model` | `vs300`, `vx`, `aat`, `flexiva`, `crown`, `nxlink` (older Nautel such as a Virtuoso V3.5 behind an NxLink: read from the NxLink's labelled status pages over HTTP, no login, monitor only), or `z5` (Harris Z5 read through the z5-bridge Raspberry Pi on its TB1 remote strip; see below) |
 
-STL devices use a separate `stl_devices:` list. `model` is `hdlink`, `iplink`, `comrex`, `briclink`, or `instream`. Fields: `id`, `name`, `host`, `snmp_community` (masked in the API like a password), `snmp_port`, `location`, optional `http_password` (Comrex and BRIC-Link web login, also masked), optional `related_tx_id`, optional `alerts.error_rate`. Commented examples in `config/transmitters.example.yaml` use placeholder hosts only.
+STL devices use a separate `stl_devices:` list. `model` is `hdlink`, `iplink`, `iplink200n`, `comrex`, `briclink`, `instream`, `inovonics531`, or `gpsclock`. Use `iplink200n` for the IP Link 200n: it reports GatesAir enterprise 1.3.6.1.4.1.43768 and is read from the stream status table in `mibs/INTRAPLEX-IPLINK200N-MIB-STREAMS.MIB` (RTP state and rate per stream), not the IP Link 200 tables. Use `inovonics531` for an Inovonics 531N FM modulation monitor: read-only SNMP GETs under enterprise 1.3.6.1.4.1.42111.531 (`mibs/INOVONICS-MODEL531-MIB.mib`) for its four alarms, modulation, pilot, signal and multipath bars, and RDS call sign. Use `gpsclock` for a GPS time server (e.g. EndRun): one read-only NTP query on UDP 123 per poll; locked means stratum 1 with reference `GPS`, anything else raises a "Not locked to GPS" alarm. No SNMP community or password is needed. Fields: `id`, `name`, `host`, `snmp_community` (masked in the API like a password), `snmp_port`, `location`, `station`, optional `http_password` (Comrex and BRIC-Link web login, also masked), optional `related_tx_id`, optional `alerts.error_rate`. Commented examples in `config/transmitters.example.yaml` use placeholder hosts only.
 
 Comrex ACCESS and BRIC-Link are read with their web socket. The poll sends login, unit status, and the peer list. It does not connect or disconnect a call. An Inovonics Instream (635 SiteStreamer) is read with HTTP `status.json`: tuned frequency, left/right level, and audio, RF, and RDS alarms. That request does not retune the receiver.
 | `host` | Transmitter IP |
 | `snmp_community` | Nautel / AAT read community |
 | `snmp_write_community` | Optional Nautel write community (falls back to read) |
 | `snmp_port` | Default `161` |
-| `http_port` | Flexiva / Crown HTTP port (default `80`) |
-| `http_username` / `http_password` | Flexiva / Crown / AAT GUI credentials |
-| `location` | Optional site/call label |
+| `http_port` | Flexiva / Crown HTTP port (default `80`); z5-bridge port (`80` means `8080`) |
+| `http_username` / `http_password` | Flexiva / Crown / AAT GUI credentials; for `z5`, `http_password` is the bridge API token |
+| `location` | Optional site label (e.g. `Mt. Taylor`); groups the fleet console |
+| `station` | Optional station / call sign (e.g. `KZST`); groups the fleet console. Blank shows as *Unassigned* |
 | `controls_enabled` | Optional per-TX override (`true`/`false`) |
 | `controls_password` | Optional per-TX controls password override |
 
@@ -117,7 +130,7 @@ controls:
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/api/health` | Service health |
-| GET | `/api/transmitters` | All TX states + summary |
+| GET | `/api/transmitters` | All TX states + summary. Each reading carries `station` and `limits` (effective `forward_min_w`, `reflected_w`, `vswr`, `heatsink_c`) |
 | GET | `/api/transmitters/{id}` | One TX |
 | GET | `/api/transmitters/{id}/history?range=1h\|24h\|7d\|30d` | History points (includes meter extras) |
 | GET | `/api/transmitters/{id}/history.csv?range=...` | CSV export for one TX |
@@ -150,6 +163,8 @@ Edit the `alerts:` block in `config/transmitters.yaml` or use **Settings**:
 - Unconfigured hosts (blank `host`) are skipped when `skip_unconfigured: true`
 - Defaults: alert after 3 failed polls, RF not ON, active TX alarm bits, VSWR ≥ 1.5, heatsink ≥ 70 °C
 - Per-TX overrides: add an `alerts:` map under a transmitter. Explicit `null` disables that threshold for that TX only.
+
+Email timing: an alarm emails only after it has held for `alerts.alert_delay_seconds` (default 60), and it counts as recovered only after staying clear for `alerts.clear_delay_seconds` (default 120). Until then a flapping alarm stays one episode, so Ack and Snooze hold and no new ALERT/RECOVERED mail goes out. `cooldown_minutes` spaces "still in alarm" reminders and also blocks a re-alert of the same condition inside the cooldown. RECOVERED mail is only sent for alarms that sent an ALERT. The dashboard itself shows alarms immediately.
 
 STL alerts use a separate ruleset. Keys start with `stl:` so they do not collide with transmitter keys. Ack and Snooze are the same endpoints. Rules: unreachable after `unreachable_polls`, link down or a partial path, an active STL alarm, and an error-rate threshold only when that device’s override sets `alerts.error_rate` and the OID is actually present. STL alerts do not use forward power, VSWR, or RF-off.
 

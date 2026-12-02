@@ -13,12 +13,24 @@ NA_SENTINEL = -2147483648
 FLEXIVA_MODELS = frozenset({"flexiva", "fax", "fax1k", "gatesair"})
 AAT_MODELS = frozenset({"aat", "aat_fm", "american_amplifier"})
 CROWN_MODELS = frozenset({"crown", "ecreso", "fmngip", "audemat_fm"})
+# Older Nautel transmitters (e.g. Virtuoso V3.5) read through an NxLink unit.
+NXLINK_MODELS = frozenset({"nxlink", "nautel-nxlink", "virtuoso"})
+# Harris Z5 read through the z5-bridge Pi on its TB1 remote interface.
+Z5_MODELS = frozenset({"z5", "harris_z5", "harris-z5", "z5-bridge", "z5_bridge"})
 HDLINK_MODELS = frozenset({"hdlink", "hd-link", "hd_link"})
 IPLINK_MODELS = frozenset({"iplink", "ip-link", "ip_link"})
+# IP Link 200n reports GatesAir enterprise 43768, not the Intraplex 290 tree.
+IPLINK200N_MODELS = frozenset(
+    {"iplink200n", "iplink-200n", "ip-link-200n", "iplink_200n", "200n"}
+)
 COMREX_MODELS = frozenset({"comrex", "access", "comrex-access"})
 BRICLINK_MODELS = frozenset(
     {"briclink", "bric-link", "bric", "bric2", "bric-2", "brixlink"}
 )
+# Inovonics 531N FM modulation monitor, read over SNMP (enterprise 42111.531).
+INOVONICS531_MODELS = frozenset({"inovonics531", "531", "531n", "inovonics-531"})
+# GPS time server checked over NTP (EndRun and similar).
+GPSCLOCK_MODELS = frozenset({"gpsclock", "gps-clock", "ntp", "endrun"})
 INSTREAM_MODELS = frozenset(
     {"instream", "instreamer", "instreamers", "sitestreamer", "inovonics", "635"}
 )
@@ -40,12 +52,24 @@ def is_crown_model(model: str) -> bool:
     return model.lower().strip() in CROWN_MODELS
 
 
+def is_nxlink_model(model: str) -> bool:
+    return model.lower().strip() in NXLINK_MODELS
+
+
+def is_z5_model(model: str) -> bool:
+    return model.lower().strip() in Z5_MODELS
+
+
 def is_hdlink_model(model: str) -> bool:
     return model.lower().strip() in HDLINK_MODELS
 
 
 def is_iplink_model(model: str) -> bool:
     return model.lower().strip() in IPLINK_MODELS
+
+
+def is_iplink200n_model(model: str) -> bool:
+    return model.lower().strip() in IPLINK200N_MODELS
 
 
 def is_comrex_model(model: str) -> bool:
@@ -56,6 +80,14 @@ def is_briclink_model(model: str) -> bool:
     return model.lower().strip() in BRICLINK_MODELS
 
 
+def is_inovonics531_model(model: str) -> bool:
+    return model.lower().strip() in INOVONICS531_MODELS
+
+
+def is_gpsclock_model(model: str) -> bool:
+    return model.lower().strip() in GPSCLOCK_MODELS
+
+
 def is_instream_model(model: str) -> bool:
     return model.lower().strip() in INSTREAM_MODELS
 
@@ -64,9 +96,12 @@ def is_stl_model(model: str) -> bool:
     return (
         is_hdlink_model(model)
         or is_iplink_model(model)
+        or is_iplink200n_model(model)
         or is_comrex_model(model)
         or is_briclink_model(model)
         or is_instream_model(model)
+        or is_inovonics531_model(model)
+        or is_gpsclock_model(model)
     )
 
 
@@ -74,7 +109,7 @@ def is_stl_model(model: str) -> bool:
 class TransmitterConfig:
     id: str
     name: str
-    model: str  # vs300 | vx | flexiva | aat | crown
+    model: str  # vs300 | vx | flexiva | aat | crown | nxlink | z5
     host: str
     snmp_community: str = "public"
     snmp_port: int = 161
@@ -82,6 +117,7 @@ class TransmitterConfig:
     http_username: str = ""
     http_password: str = ""
     location: str = ""
+    station: str = ""
     # Optional per-TX alert overrides. Present keys replace global alerts.*;
     # explicit null disables a threshold for this TX only.
     alert_overrides: dict[str, Any] = field(default_factory=dict)
@@ -107,6 +143,14 @@ class TransmitterConfig:
         return is_crown_model(self.model)
 
     @property
+    def is_nxlink(self) -> bool:
+        return is_nxlink_model(self.model)
+
+    @property
+    def is_z5(self) -> bool:
+        return is_z5_model(self.model)
+
+    @property
     def write_community(self) -> str:
         return (self.snmp_write_community or self.snmp_community or "public").strip()
 
@@ -123,6 +167,10 @@ class AlertConfig:
     email_to: tuple[str, ...] = ()
     cooldown_minutes: int = 30
     unreachable_polls: int = 3
+    # Email only after a condition has held this long (dashboard shows it at once).
+    alert_delay_seconds: int = 60
+    # A condition must stay clear this long before it counts as recovered.
+    clear_delay_seconds: int = 120
     on_unreachable: bool = True
     on_rf_off: bool = True
     on_tx_alarms: bool = True
@@ -148,11 +196,12 @@ class StlDeviceConfig:
 
     id: str
     name: str
-    model: str  # hdlink | iplink | comrex | briclink | instream
+    model: str  # hdlink | iplink | iplink200n | comrex | briclink | instream | inovonics531 | gpsclock
     host: str
     snmp_community: str = "public"
     snmp_port: int = 161
     location: str = ""
+    station: str = ""
     alert_overrides: dict[str, Any] = field(default_factory=dict)
     related_tx_id: str = ""
     # Comrex ACCESS and BRIC-Link web password. Masked like other secrets.
@@ -211,6 +260,7 @@ class TransmitterReading:
     name: str
     model: str
     location: str = ""
+    station: str = ""
     fwd_pwr_w: float | None = None
     rfl_pwr_w: float | None = None
     vswr: float | None = None
@@ -279,6 +329,13 @@ class TransmitterReading:
         elif is_crown_model(model):
             data["aui_url"] = f"http://{self.host}"
             data["aui_label"] = "Open GUI"
+        elif is_nxlink_model(model):
+            data["aui_url"] = f"http://{self.host}/index.htm"
+            data["aui_label"] = "Open NxLink"
+        elif is_z5_model(model):
+            # The reading doesn't carry http_port; the bridge's default is 8080.
+            data["aui_url"] = f"http://{self.host}:8080/status"
+            data["aui_label"] = "Open bridge"
         elif model.startswith("vs"):
             data["aui_url"] = None
             data["aui_label"] = None
@@ -293,12 +350,18 @@ def stl_model_label(model: str) -> str:
         return "HD Link"
     if is_iplink_model(model):
         return "IP Link"
+    if is_iplink200n_model(model):
+        return "IP Link 200n"
     if is_comrex_model(model):
         return "Comrex"
     if is_briclink_model(model):
         return "BRIC-Link"
     if is_instream_model(model):
         return "Instream"
+    if is_inovonics531_model(model):
+        return "Inovonics 531N"
+    if is_gpsclock_model(model):
+        return "GPS clock"
     return model or "STL"
 
 
@@ -314,6 +377,7 @@ class StlReading:
     name: str
     model: str
     location: str = ""
+    station: str = ""
     link_state: str = "unknown"  # up | down | degraded | unknown
     link_label: str = ""
     meters: list[MeterReading] = field(default_factory=list)
@@ -344,6 +408,12 @@ class StlReading:
         data["timestamp"] = self.timestamp.isoformat()
         data["active_alarm_count"] = self.active_alarm_count
         data["model_label"] = stl_model_label(self.model)
+        # Off-air modulation monitors group apart from STL links in the UI.
+        data["device_class"] = (
+            "monitor"
+            if is_instream_model(self.model) or is_inovonics531_model(self.model)
+            else "stl"
+        )
         if self.host:
             data["gui_url"] = f"http://{self.host}"
         else:

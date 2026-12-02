@@ -13,6 +13,9 @@ from .models import (
     is_comrex_model,
     is_hdlink_model,
     is_iplink_model,
+    is_iplink200n_model,
+    is_inovonics531_model,
+    is_gpsclock_model,
     is_instream_model,
     utc_now,
 )
@@ -26,6 +29,30 @@ from .stl_oids import (
     IP_NAME_COLUMN,
     IP_STREAM_TABLE,
     IP_UPTIME_COLUMN,
+    I531_ALARMS,
+    I531_DEMOD_LEFT,
+    I531_DEMOD_MODE,
+    I531_DEMOD_RIGHT,
+    I531_FREQUENCY,
+    I531_MOD,
+    I531_MOD_MODE,
+    I531_MOD_PEAK,
+    I531_MULTIPATH,
+    I531_PILOT,
+    I531_RDS_CALL,
+    I531_RDS_PS,
+    I531_SIGNAL,
+    I531_STEREO,
+    N200_CONNECTION_COLUMN,
+    N200_DIRECTION_COLUMN,
+    N200_NAME_COLUMN,
+    N200_RATE_COLUMN,
+    N200_RTP_STATE_COLUMN,
+    N200_RTP_STATES,
+    N200_RTP_UP,
+    N200_STREAM_CONFIG,
+    N200_STREAM_STATUS,
+    N200_UPTIME_COLUMN,
     SYS_DESCR,
     SYS_NAME,
     StlScalar,
@@ -44,6 +71,14 @@ def poll_stl(
         return poll_hdlink(device, timeout=timeout, retries=retries)
     if is_iplink_model(device.model):
         return poll_iplink(device, timeout=timeout, retries=retries)
+    if is_iplink200n_model(device.model):
+        return poll_iplink200n(device, timeout=timeout, retries=retries)
+    if is_inovonics531_model(device.model):
+        return poll_inovonics531(device, timeout=timeout, retries=retries)
+    if is_gpsclock_model(device.model):
+        from .ntp_client import poll_gpsclock
+
+        return poll_gpsclock(device, timeout=timeout, retries=retries)
     if is_comrex_model(device.model) or is_briclink_model(device.model):
         from .codec_client import poll_comrex
 
@@ -321,6 +356,267 @@ def poll_iplink(
         oid_total=oid_total,
         related_tx_id=device.related_tx_id,
     )
+
+
+def poll_iplink200n(
+    device: StlDeviceConfig,
+    *,
+    timeout: float = 5.0,
+    retries: int = 1,
+) -> StlReading:
+    """IP Link 200n: per-stream RTP state and rate from the GatesAir tree."""
+    if not device.configured:
+        return _offline(device, "Host IP not configured", reachable=False)
+
+    identity = _identity(device, timeout=timeout, retries=retries)
+    if identity is None:
+        return _offline(device, "SNMP unreachable")
+
+    try:
+        names = _walk_column(
+            device,
+            N200_NAME_COLUMN,
+            timeout=timeout,
+            retries=retries,
+            limit=16,
+        )
+    except SnmpError as error:
+        logger.warning("IP Link 200n stream walk failed for %s: %s", device.id, error)
+        return _reachable_down(device, f"Stream table unavailable: {error}")
+
+    streams: list[dict[str, object]] = []
+    for index, name in names:
+        label = str(name).strip() if name is not None else ""
+        if not label:
+            continue
+        oids = {
+            "direction": f"{N200_STREAM_CONFIG}.{N200_DIRECTION_COLUMN}.{index}",
+            "connection": f"{N200_STREAM_STATUS}.{N200_CONNECTION_COLUMN}.{index}",
+            "rtp": f"{N200_STREAM_STATUS}.{N200_RTP_STATE_COLUMN}.{index}",
+            "rate": f"{N200_STREAM_STATUS}.{N200_RATE_COLUMN}.{index}",
+            "uptime": f"{N200_STREAM_STATUS}.{N200_UPTIME_COLUMN}.{index}",
+        }
+        raw = _get_many(device, list(oids.values()), timeout=timeout, retries=retries)
+        row: dict[str, object] = {"index": index, "name": label}
+        for key, oid in oids.items():
+            row[key] = raw.get(oid)
+        if _as_int(row["direction"]) == 0:
+            continue  # unused row
+        streams.append(row)
+
+    if not streams:
+        return _reachable_down(device, "No streams configured")
+
+    up = 0
+    answered = 0
+    alarms: list[AlarmState] = []
+    stream_meters: list[MeterReading] = []
+    rate_total = 0.0
+    rate_seen = False
+    for row in streams:
+        rtp = _as_int(row["rtp"])
+        if rtp is not None:
+            answered += 1
+        is_up = rtp == N200_RTP_UP
+        if is_up:
+            up += 1
+        else:
+            state = N200_RTP_STATES.get(rtp, f"state {rtp}") if rtp is not None else "no status"
+            alarms.append(
+                AlarmState(
+                    key=f"stream_{row['index']}",
+                    label=f"{row['name']}: {state}",
+                    active=True,
+                )
+            )
+        rate = _leading_number(row["rate"])
+        if rate is not None:
+            stream_meters.append(
+                MeterReading(
+                    key=f"stream_{row['index']}_kbps",
+                    label=str(row["name"]),
+                    value=rate,
+                    unit="kbps",
+                    category="stream",
+                )
+            )
+            if is_up:
+                rate_total += rate
+                rate_seen = True
+
+    total = len(streams)
+    if up == total:
+        link_state = "up"
+    elif up == 0:
+        link_state = "down"
+    else:
+        link_state = "degraded"
+    meters = [
+        MeterReading(key="streams_up", label="Streams up", value=up, unit="", category="stream")
+    ]
+    if rate_seen:
+        meters.append(
+            MeterReading(
+                key="bitrate_kbps",
+                label="Bitrate",
+                value=round(rate_total, 1),
+                unit="kbps",
+                category="stream",
+            )
+        )
+    meters.extend(stream_meters)
+    if link_state == "down":
+        alarms.append(AlarmState(key="link_down", label="Link down", active=True))
+
+    oid_total = 1 + total
+    oid_ok = 1 + answered
+    return StlReading(
+        stl_id=device.id,
+        timestamp=utc_now(),
+        reachable=True,
+        status=_status(oid_ok, oid_total, link_state, alarms),
+        host=device.host,
+        name=device.name,
+        model=device.model,
+        location=device.location,
+        link_state=link_state,
+        link_label=f"{up}/{total} streams up",
+        meters=meters,
+        alarms=alarms,
+        oid_ok=oid_ok,
+        oid_total=oid_total,
+        error=_partial_error(oid_ok, oid_total),
+        related_tx_id=device.related_tx_id,
+    )
+
+
+def poll_inovonics531(
+    device: StlDeviceConfig,
+    *,
+    timeout: float = 5.0,
+    retries: int = 1,
+) -> StlReading:
+    """Inovonics 531N off-air monitor: alarms, modulation, pilot, signal, RDS."""
+    if not device.configured:
+        return _offline(device, "Host IP not configured", reachable=False)
+
+    alarm_oids = {key: oid for key, (oid, _label) in I531_ALARMS.items()}
+    values = {
+        "frequency": I531_FREQUENCY,
+        "stereo": I531_STEREO,
+        "mod_mode": I531_MOD_MODE,
+        "mod": I531_MOD,
+        "mod_peak": I531_MOD_PEAK,
+        "demod_mode": I531_DEMOD_MODE,
+        "demod_left": I531_DEMOD_LEFT,
+        "demod_right": I531_DEMOD_RIGHT,
+        "pilot": I531_PILOT,
+        "multipath": I531_MULTIPATH,
+        "signal": I531_SIGNAL,
+        "call": I531_RDS_CALL,
+        "ps": I531_RDS_PS,
+        **alarm_oids,
+    }
+    # The 531N answers sysDescr/sysName alone but errors on some batched
+    # system GETs, so reachability is judged by its own tree.
+    try:
+        raw = snmp_get(
+            device.host,
+            device.snmp_community,
+            list(values.values()),
+            port=device.snmp_port,
+            timeout=timeout,
+            retries=retries,
+        )
+    except SnmpError:
+        raw = _get_many(device, list(values.values()), timeout=timeout, retries=0)
+    if not raw:
+        logger.warning("SNMP failed for STL %s (%s): no 531N values", device.id, device.host)
+        return _offline(device, "SNMP unreachable")
+    v = {key: raw.get(oid) for key, oid in values.items()}
+
+    alarms = [
+        AlarmState(key=key, label=label, active=_as_int(v[key]) == 1)
+        for key, (_oid, label) in I531_ALARMS.items()
+        if v[key] is not None
+    ]
+    active = {alarm.key for alarm in alarms if alarm.active}
+
+    meters: list[MeterReading] = []
+
+    def add(key: str, label: str, value: object, unit: str, category: str, scale: float = 1.0) -> None:
+        number = _parse_number(value)
+        if isinstance(number, (int, float)):
+            value_out = round(number / scale, 1) if scale != 1.0 else number
+            meters.append(MeterReading(key=key, label=label, value=value_out, unit=unit, category=category))
+
+    mod_mode = _as_int(v["mod_mode"])
+    add("signal", "Signal", v["signal"], "/8", "signal")
+    if mod_mode == 3:
+        add("modulation", "Pilot mod", v["mod"], "%", "signal")
+    else:
+        add("modulation", "Modulation", v["mod"], "%", "signal")
+        add("modulation_peak", "Peak mod", v["mod_peak"], "%", "signal")
+    add("pilot", "Pilot", v["pilot"], "%", "signal", scale=10.0)
+    add("multipath", "Multipath", v["multipath"], "/8", "signal")
+    demod_mode = _as_int(v["demod_mode"])
+    left, right = {0: ("Left", "Right"), 1: ("L+R", "L-R"), 2: ("AM noise", "AM noise R")}.get(
+        demod_mode if demod_mode is not None else -1, ("Demod L", "Demod R")
+    )
+    add("demod_left", left, v["demod_left"], "dB", "signal")
+    add("demod_right", right, v["demod_right"], "dB", "signal")
+
+    freq = _parse_number(v["frequency"])
+    call = str(v["call"] or "").replace("\x00", "").strip()
+    parts = []
+    if isinstance(freq, (int, float)) and freq:
+        parts.append(f"{freq / 10:.1f} MHz")
+    if call:
+        parts.append(call)
+    stereo = _as_int(v["stereo"])
+    if stereo is not None:
+        parts.append("Stereo" if stereo == 1 else "Mono")
+
+    if "audio_loss" in active:
+        link_state = "down"
+    elif "low_signal" in active:
+        link_state = "degraded"
+    else:
+        link_state = "up"
+    oid_total = len(values)
+    oid_ok = sum(1 for value in v.values() if value is not None)
+    return StlReading(
+        stl_id=device.id,
+        timestamp=utc_now(),
+        reachable=True,
+        status=_status(oid_ok, oid_total, link_state, alarms),
+        host=device.host,
+        name=device.name,
+        model=device.model,
+        location=device.location,
+        link_state=link_state,
+        link_label=" · ".join(parts) or "Off-air monitor",
+        meters=meters,
+        alarms=alarms,
+        oid_ok=oid_ok,
+        oid_total=oid_total,
+        error=_partial_error(oid_ok, oid_total),
+        related_tx_id=device.related_tx_id,
+    )
+
+
+def _leading_number(value: object) -> float | None:
+    """'1615 kbps' -> 1615.0. Plain numbers pass through."""
+    number = _parse_number(value)
+    if isinstance(number, (int, float)):
+        return float(number)
+    if isinstance(value, str):
+        head = value.strip().split(" ", 1)[0]
+        try:
+            return float(head)
+        except ValueError:
+            return None
+    return None
 
 
 def _identity(

@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
-from .alerts import AlertEngine
+from .alerts import AlertEngine, merge_alert_config
 from .config import (
     config_to_dict,
     load_config,
@@ -79,7 +79,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     def list_transmitters() -> dict:
         readings = poller.get_all()
         return {
-            "transmitters": [r.to_dict() for r in readings],
+            "transmitters": [_annotate(r, poller.config) for r in readings],
             "summary": _summary(readings),
             "alerts": alerts.status(),
         }
@@ -89,7 +89,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         reading = poller.get_one(tx_id)
         if reading is None:
             raise HTTPException(status_code=404, detail="Transmitter not found")
-        return reading.to_dict()
+        return _annotate(reading, poller.config)
 
     @app.get("/api/transmitters/{tx_id}/history")
     def transmitter_history(
@@ -135,7 +135,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     def poll_now() -> dict:
         readings = poller.poll_all()
         return {
-            "transmitters": [r.to_dict() for r in readings],
+            "transmitters": [_annotate(r, poller.config) for r in readings],
             "summary": _summary(readings),
             "alerts": alerts.status(),
         }
@@ -145,7 +145,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         reading = poller.poll_and_store(tx_id)
         if reading is None:
             raise HTTPException(status_code=404, detail="Transmitter not found")
-        return reading.to_dict()
+        return _annotate(reading, poller.config)
 
     @app.get("/api/controls/status")
     def get_controls_status() -> dict:
@@ -186,7 +186,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             "action": action,
             "tx_id": tx_id,
             "supported_actions": supported_actions_for(tx),
-            "reading": refreshed.to_dict() if refreshed else None,
+            "reading": _annotate(refreshed, poller.config) if refreshed else None,
         }
 
     @app.get("/api/alerts")
@@ -358,6 +358,20 @@ def _stl_summary(readings: list) -> dict:
         "offline": counts["offline"],
         "active_alarms": alarms,
     }
+
+
+def _annotate(reading, config) -> dict:
+    """Reading dict plus the effective alert limits used for meter ticks."""
+    data = reading.to_dict()
+    tx = next((item for item in config.transmitters if item.id == reading.tx_id), None)
+    cfg = merge_alert_config(config.alerts, tx.alert_overrides if tx else None)
+    data["limits"] = {
+        "forward_min_w": cfg.forward_min_w,
+        "reflected_w": cfg.reflected_w,
+        "vswr": cfg.vswr,
+        "heatsink_c": cfg.heatsink_c,
+    }
+    return data
 
 
 def _summary(readings: list) -> dict:

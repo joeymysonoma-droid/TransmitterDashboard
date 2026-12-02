@@ -1,0 +1,432 @@
+
+--------------------------------- INTRAPLEX-IPLINK200N-MIB-SYSTEM.MIB ---------------------------------
+
+    INTRAPLEX-IPLINK200N-MIB-SYSTEM DEFINITIONS ::= BEGIN
+        IMPORTS
+            intraplexMibs, intraplexGeneric, iplink200n, iplink200nMainModule, iplink200nChannelModule, iplink200nStreamModule, iplink200nNetworkModule, iplink200nSystemModule, iplink200nRedundancyModule
+                FROM GATESAIR-SMI
+            OBJECT-GROUP, MODULE-COMPLIANCE
+                FROM SNMPv2-CONF
+            Counter32, OBJECT-TYPE, MODULE-IDENTITY, OBJECT-IDENTITY
+                FROM SNMPv2-SMI
+            DateAndTime, RowStatus, DisplayString
+                FROM SNMPv2-TC;
+
+        iplink200nBaseMibModule MODULE-IDENTITY
+            LAST-UPDATED "202410031500Z"        -- October 03, 2024 at 15:00 GMT
+            ORGANIZATION
+                "Gates Air, Inc."
+            CONTACT-INFO
+                "Gates Air, Inc.
+                5300 Kings Island Drive, Suite 101
+                Mason, Ohio,45040 USA
+                (513) 459-3400
+                "
+            DESCRIPTION
+                "Initial 200N system mib file"
+            ::= { intraplexMibs 1 }
+
+--------------------------------- System Table ---------------------------------
+
+iplink200nSystemTables OBJECT-IDENTITY
+    STATUS      current
+    DESCRIPTION "Configurations that are common for all system configs"
+    ::= { iplink200nSystemModule 1 }                        -- 1.3.6.1.4.1.43768.3.2.9.1.4.1
+
+iplink200nSystemConfigTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF Iplink200nSystemConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "This table holds the configuration for system config"
+    ::= { iplink200nSystemTables 1 }                        -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1
+
+iplink200nSystemConfigEntry OBJECT-TYPE
+    SYNTAX      Iplink200nSystemConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A row in the iplink200n System table"
+    INDEX { iplink200nSystemConfigTableId }
+    ::= { iplink200nSystemConfigTable 1 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1
+
+Iplink200nSystemConfigEntry ::= SEQUENCE {
+                    iplink200nSystemConfigTableId         Integer32,
+                    iplink200nSystemConfigHttp            Integer32,
+                    iplink200nSystemConfigHttps           Integer32,
+                    iplink200nSystemConfigSigPort         Integer32,
+                    iplink200nSystemConfigStreamBasePort  Integer32,
+                    iplink200nSystemConfigGpsRef          INTEGER,
+                    iplink200nSystemConfigGpsState        INTEGER,
+                    iplink200nSystemConfigMonitoring      INTEGER,
+                    iplink200nSystemAlarmStatus           INTEGER,
+                    iplink200nSystemMonitoringToken       DisplayString,
+                    iplink200nSystemMonitoringValidity    DisplayString,
+                    iplink200nSystemMonitoringRegistered  INTEGER,
+                    iplink200nSystemMonitoringNumChan     Integer32,
+                    iplink200nSystemConfigRowStatus       RowStatus,
+                    }
+
+iplink200nSystemConfigTableId OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "System Table Id"
+    ::= { iplink200nSystemConfigEntry 1 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.1.ID
+
+iplink200nSystemConfigHttp OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "System HTTP Port"
+    ::= { iplink200nSystemConfigEntry 2 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.2.ID
+
+iplink200nSystemConfigHttps OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "System HTTPS Port"
+    ::= { iplink200nSystemConfigEntry 3 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.3.ID
+
+iplink200nSystemConfigSigPort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "System signaling Port"
+    ::= { iplink200nSystemConfigEntry 4 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.4.ID
+
+iplink200nSystemConfigStreamBasePort OBJECT-TYPE
+    SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "System stream base port Port"
+    ::= { iplink200nSystemConfigEntry 5 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.5.ID
+
+iplink200nSystemConfigGpsRef OBJECT-TYPE
+    SYNTAX      INTEGER {"noGps"(0),"internalGps"(1),"externalGps"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "System GPS reference config"
+    ::= { iplink200nSystemConfigEntry 6 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.6.ID
+
+iplink200nSystemConfigGpsState OBJECT-TYPE
+    SYNTAX      INTEGER {"gpsgood"(1),"gpserror"(2),"gpsnotinitialized"(3),"gpsStateMax"(4)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "System GPS state"
+    ::= { iplink200nSystemConfigEntry 7 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.7.ID
+
+iplink200nSystemConfigMonitoring OBJECT-TYPE
+    SYNTAX      INTEGER {"disabled"(0),"enabled"(1)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "System enabled/disable stream monitoring server connection"
+    ::= { iplink200nSystemConfigEntry 8 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.8.ID
+
+iplink200nSystemAlarmStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"none"(0),"minor"(1),"major"(2)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "This element identifies the current alarm state of the system."
+    ::= { iplink200nSystemConfigEntry 9 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.9.ID
+
+iplink200nSystemMonitoringToken OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "System IntraAlert Token."
+    ::= { iplink200nSystemConfigEntry 10 }                  -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.10.ID
+
+iplink200nSystemMonitoringValidity OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "System monitoring validity."
+    ::= { iplink200nSystemConfigEntry 11 }                  -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.11.ID
+
+iplink200nSystemMonitoringRegistered OBJECT-TYPE
+    SYNTAX      INTEGER {"not registered"(0),"registered"(1)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "This element indicates if the system is registered on the IntraAlert server."
+    ::= { iplink200nSystemConfigEntry 12 }                  -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.12.ID
+
+iplink200nSystemMonitoringNumChan OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "This element identifies number of channels allowed for the System monitoring."
+    ::= { iplink200nSystemConfigEntry 13 }                  -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.13.ID
+
+iplink200nSystemConfigRowStatus OBJECT-TYPE
+    SYNTAX      RowStatus
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Indicates the current status of this row in the table."
+    ::= { iplink200nSystemConfigEntry 14 }                   -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.1.1.9.ID
+
+--------------------------------- Gpio Input config ---------------------------------
+
+iplink200nGpioInputConfigTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF Iplink200nGpioInputConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "This table holds access information for each Gpio Input device"
+    ::= { iplink200nSystemTables 2 }                        -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2
+
+iplink200nGpioInputConfigEntry OBJECT-TYPE
+    SYNTAX      Iplink200nGpioInputConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A row in the iplink200n Gpio Input table"
+    INDEX { iplink200nGpioInputConfigDeviceId }
+    ::= { iplink200nGpioInputConfigTable 1 }                -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1
+
+Iplink200nGpioInputConfigEntry ::= SEQUENCE {
+                    iplink200nGpioInputConfigDeviceId           Integer32,
+                    iplink200nGpioInputConfigContactId          Integer32,
+                    iplink200nGpioInputConfigInUseStatus        INTEGER,
+                    iplink200nGpioInputConfigInvertedStatus     INTEGER,
+                    iplink200nGpioInputConfigCurrentPinStatus   INTEGER,
+                    iplink200nGpioInputConfigContactTask        INTEGER,
+                    iplink200nGpioInputConfigRemoteIp           IpAddress,
+                    iplink200nGpioInputConfigStrearmId          Integer32,
+                    iplink200nGpioInputConfigStreamControl      INTEGER,
+                    iplink200nGpioInputConfigInputContactSource Integer32,
+                    iplink200nGpioInputConfigHTTPMetadata       DisplayString,
+                    iplink200nGpioInputConfigInterfaceName      INTEGER,
+                    iplink200nGpioInputConfigRowStatus          RowStatus,
+                    }
+
+iplink200nGpioInputConfigDeviceId OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact Device Id"
+    ::= { iplink200nGpioInputConfigEntry 1 }                -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.1.ID
+
+iplink200nGpioInputConfigContactId OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact Contact Id"
+    ::= { iplink200nGpioInputConfigEntry 2 }                -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.2.ID
+
+iplink200nGpioInputConfigInUseStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"idle"(1),"in use"(2),"n a"(3)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact In Use Status"
+    ::= { iplink200nGpioInputConfigEntry 3 }                -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.3.ID
+
+iplink200nGpioInputConfigInvertedStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"normal"(1),"inverted"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact Inverted Status"
+    ::= { iplink200nGpioInputConfigEntry 4 }                -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.4.ID
+
+iplink200nGpioInputConfigCurrentPinStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"accerted"(1),"deaccerted"(2)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact Current Pin Status"
+    ::= { iplink200nGpioInputConfigEntry 5 }                -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.5.ID
+
+iplink200nGpioInputConfigContactTask OBJECT-TYPE
+    SYNTAX      INTEGER {"none"(0),"Out of band Transport"(1),"Stream control"(2),"Stream transport"(3),"Mute Output"(4),"Mute Output 2"(5),"Assign Source Stream"(6)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact Task"
+    ::= { iplink200nGpioInputConfigEntry 6 }                -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.6.ID
+
+iplink200nGpioInputConfigRemoteIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact Remote Ip"
+    ::= { iplink200nGpioInputConfigEntry 7 }                -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.7.ID
+
+iplink200nGpioInputConfigStrearmId OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact Stream Id"
+    ::= { iplink200nGpioInputConfigEntry 8 }                -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.8.ID
+
+iplink200nGpioInputConfigStreamControl OBJECT-TYPE
+    SYNTAX      INTEGER {"oos"(1),"ins"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact Stream Control"
+    ::= { iplink200nGpioInputConfigEntry 9 }                -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.9.ID
+
+iplink200nGpioInputConfigInputContactSource OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact Source"
+    ::= { iplink200nGpioInputConfigEntry 10 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.10.ID
+
+iplink200nGpioInputConfigHTTPMetadata OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact HTTP Metadata"
+    ::= { iplink200nGpioInputConfigEntry 11 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.11.ID
+
+iplink200nGpioInputConfigInterfaceName OBJECT-TYPE
+    SYNTAX      INTEGER {"mgmt"(0),"wan1"(1),"wan2"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Input Contact Interface Name"
+    ::= { iplink200nGpioInputConfigEntry 12 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.12.ID
+
+iplink200nGpioInputConfigRowStatus OBJECT-TYPE
+    SYNTAX      RowStatus
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Indicates the current status of this row in the table."
+    ::= { iplink200nGpioInputConfigEntry 13 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.2.1.13.ID
+
+--------------------------------- Gpio Output Config ---------------------------------
+
+iplink200nGpioOutputConfigTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF Iplink200nGpioOutputConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "This table holds the Gpio Output table"
+    ::= { iplink200nSystemTables 3 }                        -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3
+
+iplink200nGpioOutputConfigEntry OBJECT-TYPE
+    SYNTAX      Iplink200nGpioOutputConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A row in the iplink200n Gpio Output contact table"
+    INDEX { iplink200nGpioOutputConfigDeviceId }
+    ::= { iplink200nGpioOutputConfigTable 1 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1
+
+Iplink200nGpioOutputConfigEntry ::= SEQUENCE {
+                    iplink200nGpioOutputConfigDeviceId         Integer32,
+                    iplink200nGpioOutputConfigContactId        Integer32,
+                    iplink200nGpioOutputConfigInUseStatus      INTEGER,
+                    iplink200nGpioOutputConfigInvertedStatus   INTEGER,
+                    iplink200nGpioOutputConfigCurrentPinStatus INTEGER,
+                    iplink200nGpioOutputConfigContactTask      INTEGER,
+                    iplink200nGpioOutputConfigRemoteIp         IpAddress,
+                    iplink200nGpioOutputConfigMulicastIp       IpAddress,
+                    iplink200nGpioOutputConfigAlarmmId         Integer32,
+                    iplink200nGpioOutputConfigIsUpdateAlarmSet INTEGER,
+                    iplink200nGpioOutputConfigLastUpdateTime   DisplayString,
+                    iplink200nGpioOutputConfigInterfaceIp      IpAddress,
+                    iplink200nGpioOutputConfigInterfaceName    INTEGER,
+                    iplink200nGpioOutputConfigAlarmName        DisplayString,
+                    iplink200nGpioOutputRowStatus              RowStatus,
+                    }
+
+iplink200nGpioOutputConfigDeviceId OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Output Device Id"
+    ::= { iplink200nGpioOutputConfigEntry 1 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.1.ID
+
+iplink200nGpioOutputConfigContactId OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Output Contact Id"
+    ::= { iplink200nGpioOutputConfigEntry 2 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.2.ID
+
+iplink200nGpioOutputConfigInUseStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"idle"(1),"in use"(2),"n a"(3)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Output In Use Status"
+    ::= { iplink200nGpioOutputConfigEntry 3 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.3.ID
+
+iplink200nGpioOutputConfigInvertedStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"normal"(1),"inverted"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Output Inverted Status"
+    ::= { iplink200nGpioOutputConfigEntry 4 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.4.ID
+
+iplink200nGpioOutputConfigCurrentPinStatus OBJECT-TYPE
+    SYNTAX      INTEGER {"accerted"(1),"deaccerted"(2)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Output Current Pin Status"
+    ::= { iplink200nGpioOutputConfigEntry 5 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.5.ID
+
+iplink200nGpioOutputConfigContactTask OBJECT-TYPE
+    SYNTAX      INTEGER {"none"(0),"Out of band Transport"(1),"Alarm ID"(2),"Stream-Transport"(3),"Active Status"(4),"Remote control"(5), "Action Redundant"(6), "Active Toggle"(7), "none"(8)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Output Contact Task"
+    ::= { iplink200nGpioOutputConfigEntry 6 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.6.ID
+
+iplink200nGpioOutputConfigRemoteIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Output Remote IP"
+    ::= { iplink200nGpioOutputConfigEntry 7 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.7.ID
+
+iplink200nGpioOutputConfigMulicastIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Output Multicast IP"
+    ::= { iplink200nGpioOutputConfigEntry 8 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.8.ID
+
+iplink200nGpioOutputConfigAlarmmId OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Output Alarm Id"
+    ::= { iplink200nGpioOutputConfigEntry 9 }               -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.9.ID
+
+iplink200nGpioOutputConfigIsUpdateAlarmSet OBJECT-TYPE
+    SYNTAX      INTEGER {"no"(0),"yes"(1)}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Output Is Alarm Set"
+    ::= { iplink200nGpioOutputConfigEntry 10 }              -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.10.ID
+
+iplink200nGpioOutputConfigLastUpdateTime OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Output Last Update Time"
+    ::= { iplink200nGpioOutputConfigEntry 11 }              -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.11.ID
+
+iplink200nGpioOutputConfigInterfaceIp OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Output Interface IP"
+    ::= { iplink200nGpioOutputConfigEntry 12 }              -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.12.ID
+
+iplink200nGpioOutputConfigInterfaceName OBJECT-TYPE
+    SYNTAX      INTEGER {"mgmt"(0),"wan1"(1),"wan2"(2)}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Gpio Output Interface Name"
+    ::= { iplink200nGpioOutputConfigEntry 13 }              -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.13.ID
+
+iplink200nGpioOutputConfigAlarmName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Gpio Output Alarm Name"
+    ::= { iplink200nGpioOutputConfigEntry 14 }              -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.14.ID
+
+iplink200nGpioOutputRowStatus OBJECT-TYPE
+    SYNTAX  RowStatus
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION "Indicates the current status of this row in the table."
+    ::= { iplink200nGpioOutputConfigEntry 15 }              -- 1.3.6.1.4.1.43768.3.2.9.1.4.1.3.1.15.ID
+
+END
+
+--------------------------------- INTRAPLEX-IPLINK200N-MIB-SYSTEM.MIB ---------------------------------

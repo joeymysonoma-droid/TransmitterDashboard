@@ -273,6 +273,7 @@ def poll_crown(tx: TransmitterConfig, timeout: float = 8.0) -> TransmitterReadin
             name=tx.name,
             model=tx.model,
             location=tx.location,
+            station=tx.station,
             error=str(error),
         )
 
@@ -336,6 +337,7 @@ def poll_crown(tx: TransmitterConfig, timeout: float = 8.0) -> TransmitterReadin
         name=tx.name,
         model=tx.model,
         location=tx.location,
+        station=tx.station,
         fwd_pwr_w=fwd,
         rfl_pwr_w=rfl,
         vswr=vswr,

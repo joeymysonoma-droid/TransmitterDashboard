@@ -20,6 +20,7 @@ READING_COLUMNS = (
     "name",
     "model",
     "location",
+    "station",
     "status",
     "fwd_pwr_w",
     "rfl_pwr_w",
@@ -147,6 +148,7 @@ class HistoryStore:
                     name TEXT,
                     model TEXT,
                     location TEXT,
+                    station TEXT,
                     status TEXT,
                     fwd_pwr_w REAL,
                     rfl_pwr_w REAL,
@@ -183,6 +185,7 @@ class HistoryStore:
                     name TEXT,
                     model TEXT,
                     location TEXT,
+                    station TEXT,
                     reachable INTEGER,
                     status TEXT,
                     link_state TEXT,
@@ -193,6 +196,12 @@ class HistoryStore:
                 )
                 """
             )
+            stl_existing = {
+                row[1]
+                for row in conn.execute("PRAGMA table_info(stl_readings)").fetchall()
+            }
+            if "station" not in stl_existing:
+                conn.execute("ALTER TABLE stl_readings ADD COLUMN station TEXT")
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_stl_readings_id_ts "
                 "ON stl_readings(stl_id, timestamp)"
@@ -213,6 +222,7 @@ class HistoryStore:
             "fan1_rpm": "INTEGER",
             "fan2_rpm": "INTEGER",
             "meters_json": "TEXT",
+            "station": "TEXT",
         }
         for name, col_type in wanted.items():
             if name not in existing:
@@ -236,6 +246,7 @@ class HistoryStore:
             reading.name,
             reading.model,
             reading.location,
+            reading.station,
             reading.status,
             reading.fwd_pwr_w,
             reading.rfl_pwr_w,
@@ -301,6 +312,7 @@ class HistoryStore:
             reading.name,
             reading.model,
             reading.location,
+            reading.station,
             1 if reading.reachable else 0,
             reading.status,
             reading.link_state,
@@ -313,10 +325,11 @@ class HistoryStore:
             conn.execute(
                 """
                 INSERT INTO stl_readings (
-                    timestamp, stl_id, host, name, model, location, reachable,
-                    status, link_state, active_alarms, error, meters_json, alarms_json
+                    timestamp, stl_id, host, name, model, location, station,
+                    reachable, status, link_state, active_alarms, error,
+                    meters_json, alarms_json
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 row,
             )
@@ -333,8 +346,9 @@ class HistoryStore:
         with self._lock, self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT timestamp, stl_id, host, name, model, location, reachable,
-                       status, link_state, active_alarms, error, meters_json, alarms_json
+                SELECT timestamp, stl_id, host, name, model, location, station,
+                       reachable, status, link_state, active_alarms, error,
+                       meters_json, alarms_json
                 FROM stl_readings
                 WHERE stl_id = ? AND timestamp >= ? AND timestamp <= ?
                 ORDER BY timestamp ASC

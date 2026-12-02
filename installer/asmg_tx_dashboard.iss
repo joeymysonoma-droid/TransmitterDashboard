@@ -2,7 +2,7 @@
 ; Wizard asks for HTTP port and writes it into %LOCALAPPDATA%\ASMG TX Dashboard\config\transmitters.yaml
 
 #define MyAppName "ASMG TX Dashboard"
-#define MyAppVersion "1.3.0"
+#define MyAppVersion "1.7.0"
 #define MyAppPublisher "ASMG"
 #define MyAppExeName "AsmgTxDashboard.exe"
 #define MyAppDirName "ASMG TX Dashboard"
@@ -16,7 +16,11 @@ DefaultDirName={localappdata}\Programs\{#MyAppDirName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\dist\installer
+#ifdef SiteConfig
+OutputBaseFilename=ASMG-TX-Dashboard-Site-Setup
+#else
 OutputBaseFilename=ASMG-TX-Dashboard-Setup
+#endif
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -38,6 +42,17 @@ Source: "..\dist\AsmgTxDashboard\*"; DestDir: "{app}"; Flags: ignoreversion recu
 Source: "StartDashboard.vbs"; DestDir: "{app}"; Flags: ignoreversion
 Source: "StopDashboard.vbs"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\config\transmitters.example.yaml"; DestDir: "{app}"; Flags: ignoreversion
+#ifdef SiteConfig
+; Site build: this config replaces the installed one (old copy is backed up).
+Source: "{#SiteConfig}"; DestDir: "{app}"; DestName: "transmitters.site.yaml"; Flags: ignoreversion
+#endif
+
+#ifndef SiteConfig
+[InstallDelete]
+; Generic build: drop a site config left by an earlier site installer so the
+; config already installed is kept, not replaced by that older bundled copy.
+Type: files; Name: "{app}\transmitters.site.yaml"
+#endif
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\StartDashboard.vbs"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
@@ -107,7 +122,7 @@ end;
 
 function EnsureConfigWithPort: Boolean;
 var
-  ConfigDir, ConfigPath, ExamplePath: String;
+  ConfigDir, ConfigPath, ExamplePath, SitePath: String;
   Lines: TArrayOfString;
   i, Len: Integer;
   Found: Boolean;
@@ -120,6 +135,17 @@ begin
 
   if not ForceDirectories(ConfigDir) then
     Exit;
+
+  SitePath := ExpandConstant('{app}\transmitters.site.yaml');
+  if FileExists(SitePath) then
+  begin
+    { Site installer: keep the current config as a dated backup, then install the bundled one. }
+    if FileExists(ConfigPath) then
+      if not CopyFile(ConfigPath, ConfigPath + '.bak-' + GetDateTimeString('yyyymmdd-hhnnss', #0, #0), False) then
+        Exit;
+    if not CopyFile(SitePath, ConfigPath, False) then
+      Exit;
+  end;
 
   if not FileExists(ConfigPath) then
   begin

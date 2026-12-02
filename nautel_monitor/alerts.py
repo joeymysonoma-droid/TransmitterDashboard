@@ -98,6 +98,11 @@ class AlertEngine:
         self._acked: set[str] = set()
         self._snoozed_until: dict[str, str] = {}
         self._last_sent: dict[str, str] = {}
+        # Debounce state: when a condition started, when it cleared (still held
+        # active until clear_delay passes), and which ones have emailed this episode.
+        self._first_seen: dict[str, str] = {}
+        self._clear_since: dict[str, str] = {}
+        self._alert_sent: set[str] = set()
         self._unreachable_streak: dict[str, int] = {}
         self._last_error = ""
         self._last_sent_at: str | None = None
@@ -217,6 +222,9 @@ class AlertEngine:
             for key in stale:
                 self._active.pop(key, None)
                 self._last_sent.pop(key, None)
+                self._first_seen.pop(key, None)
+                self._clear_since.pop(key, None)
+                self._alert_sent.discard(key)
                 self._acked.discard(key)
                 self._snoozed_until.pop(key, None)
             had_streak = streak_key in self._unreachable_streak
@@ -387,6 +395,9 @@ class AlertEngine:
             for key in stale:
                 self._active.pop(key, None)
                 self._last_sent.pop(key, None)
+                self._first_seen.pop(key, None)
+                self._clear_since.pop(key, None)
+                self._alert_sent.discard(key)
                 self._acked.discard(key)
                 self._snoozed_until.pop(key, None)
             self._unreachable_streak.pop(tx_id, None)
@@ -413,32 +424,68 @@ class AlertEngine:
         reminders: list[tuple[str, str]] = []
         recovered: list[str] = []
 
+        alert_delay = timedelta(seconds=max(0, self.config.alert_delay_seconds))
+        clear_delay = timedelta(seconds=max(0, self.config.clear_delay_seconds))
+        stamp = now.isoformat()
+        changed = False
+
         with self._lock:
             self._prune_snoozes_locked(now)
             existing = [key for key in self._active if key.startswith(prefix)]
             for key in existing:
-                if key not in updates:
-                    self._active.pop(key, None)
-                    self._last_sent.pop(key, None)
-                    self._acked.discard(key)
-                    self._snoozed_until.pop(key, None)
+                if key in updates:
+                    continue
+                # Condition gone: hold it active until it has stayed clear long
+                # enough, so a flapping alarm stays one episode (one email).
+                cleared = _parse_time(self._clear_since.get(key))
+                if cleared is None:
+                    self._clear_since[key] = stamp
+                    changed = True
+                    cleared = now
+                if now - cleared < clear_delay:
+                    continue
+                self._active.pop(key, None)
+                self._first_seen.pop(key, None)
+                self._clear_since.pop(key, None)
+                self._acked.discard(key)
+                self._snoozed_until.pop(key, None)
+                # _last_sent is kept so the cooldown also covers a quick re-alert.
+                if key in self._alert_sent:
+                    self._alert_sent.discard(key)
                     recovered.append(key)
+                self._push_event_locked("recovered", key)
+                changed = True
 
             for key, message in updates.items():
+                if self._clear_since.pop(key, None) is not None:
+                    changed = True
                 was_active = key in self._active
+                if self._active.get(key) != message:
+                    changed = True
                 self._active[key] = message
-                suppressed = self._is_suppressed_locked(key, now)
-                last = _parse_time(self._last_sent.get(key))
                 if not was_active:
-                    if not suppressed:
-                        new_alarms.append((key, message))
+                    self._first_seen[key] = stamp
                     self._push_event_locked("alert", message)
-                elif not suppressed and (last is None or now - last >= cooldown):
-                    reminders.append((key, message))
+                    changed = True
+                if self._is_suppressed_locked(key, now):
+                    continue
+                last = _parse_time(self._last_sent.get(key))
+                in_cooldown = last is not None and now - last < cooldown
+                if key in self._alert_sent:
+                    if not in_cooldown:
+                        reminders.append((key, message))
+                        self._last_sent[key] = stamp
+                        changed = True
+                    continue
+                first = _parse_time(self._first_seen.get(key)) or now
+                if now - first >= alert_delay and not in_cooldown:
+                    new_alarms.append((key, message))
+                    self._alert_sent.add(key)
+                    self._last_sent[key] = stamp  # mark now so the next poll cannot resend
+                    changed = True
 
-            for key in recovered:
-                self._push_event_locked("recovered", key)
-            self._save_locked()
+            if changed:
+                self._save_locked()
 
         if new_alarms and ready:
             self._send_group("ALERT", reading, new_alarms)
@@ -557,6 +604,13 @@ class AlertEngine:
             str(k): int(v)
             for k, v in dict(data.get("unreachable_streak") or {}).items()
         }
+        self._first_seen = {str(k): str(v) for k, v in dict(data.get("first_seen") or {}).items()}
+        self._clear_since = {str(k): str(v) for k, v in dict(data.get("clear_since") or {}).items()}
+        if "alert_sent" in data:
+            self._alert_sent = {str(k) for k in (data.get("alert_sent") or [])}
+        else:
+            # State from before debouncing: treat alarms that already emailed as notified.
+            self._alert_sent = {key for key in self._active if key in self._last_sent}
         self._last_error = str(data.get("last_error") or "")
         last = data.get("last_sent_at")
         self._last_sent_at = str(last) if last else None
@@ -580,6 +634,9 @@ class AlertEngine:
             "snoozed_until": self._snoozed_until,
             "last_sent": self._last_sent,
             "unreachable_streak": self._unreachable_streak,
+            "first_seen": self._first_seen,
+            "clear_since": self._clear_since,
+            "alert_sent": sorted(self._alert_sent),
             "last_error": self._last_error,
             "last_sent_at": self._last_sent_at,
             "recent_events": self._recent_events[-20:],
@@ -604,16 +661,27 @@ def _send_email(config: AlertConfig, subject: str, body: str) -> None:
     msg["To"] = ", ".join(config.email_to)
     msg.set_content(body)
 
-    if config.smtp_tls:
-        with smtplib.SMTP(config.smtp_host, config.smtp_port, timeout=30) as smtp:
-            smtp.ehlo()
+    if config.smtp_port == 465:
+        # Implicit TLS (SMTPS): the connection is encrypted from the start.
+        with smtplib.SMTP_SSL(config.smtp_host, config.smtp_port, timeout=30) as smtp:
+            if config.smtp_username:
+                smtp.login(config.smtp_username, config.smtp_password)
+            smtp.send_message(msg)
+        return
+
+    with smtplib.SMTP(config.smtp_host, config.smtp_port, timeout=30) as smtp:
+        smtp.ehlo()
+        # Upgrade whenever the server offers STARTTLS, even with smtp_tls off:
+        # Microsoft 365 and others refuse mail for TLS-required domains otherwise
+        # ("454 4.7.0 Connection is not TLS encrypted").
+        if smtp.has_extn("starttls"):
             smtp.starttls()
             smtp.ehlo()
-            if config.smtp_username:
-                smtp.login(config.smtp_username, config.smtp_password)
-            smtp.send_message(msg)
-    else:
-        with smtplib.SMTP(config.smtp_host, config.smtp_port, timeout=30) as smtp:
-            if config.smtp_username:
-                smtp.login(config.smtp_username, config.smtp_password)
-            smtp.send_message(msg)
+        elif config.smtp_tls:
+            raise smtplib.SMTPNotSupportedError(
+                f"{config.smtp_host}:{config.smtp_port} does not offer STARTTLS; "
+                "use port 587 (STARTTLS) or 465 (SSL), or turn off SMTP TLS for a plain relay"
+            )
+        if config.smtp_username:
+            smtp.login(config.smtp_username, config.smtp_password)
+        smtp.send_message(msg)
