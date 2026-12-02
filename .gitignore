@@ -8,6 +8,7 @@ data/*.sqlite
 data/*.sqlite-*
 data/alert_state.json
 config/transmitters.yaml
+config/transmitters.yaml.bak*
 build/
 dist/
 scraped/
